@@ -1,0 +1,701 @@
+.contenedor-biblioteca {
+  min-height: 100vh;
+  padding: 22px;
+  font-family: 'Fredoka', sans-serif;
+  color: #1e293b;
+  background-color: #fdf4ff;
+  background-image:
+    radial-gradient(rgba(168, 85, 247, 0.14) 4px, transparent 4px),
+    radial-gradient(rgba(244, 114, 182, 0.14) 4px, transparent 4px),
+    linear-gradient(135deg, #f3e8ff 0%, #fce7f3 50%, #e0f2fe 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+  background-position: 0 0, 24px 24px, 0 0;
+  box-sizing: border-box;
+}
+
+/* ==================== CABECERA MÁGICA ==================== */
+.header-biblioteca {
+  max-width: 1220px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #fdf2f8 60%, #f5f3ff 100%);
+  border: 3px solid #e9d5ff;
+  border-radius: 30px;
+  padding: 20px 24px;
+  box-shadow: 0 10px 26px rgba(126, 34, 206, 0.09);
+}
+
+.fila-superior-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.btn-volver-panel {
+  background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  border: 2px solid #c084fc;
+  color: #581c87;
+  border-radius: 16px;
+  padding: 9px 18px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #c084fc;
+  transition: transform 0.12s ease;
+}
+
+.btn-volver-panel:hover {
+  transform: translateY(-2px);
+}
+
+.btn-volver-panel:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c084fc;
+}
+
+.pills-estado-usuario {
+  display: flex;
+  gap: 10px;
+}
+
+.pill-stat-biblio {
+  padding: 8px 16px;
+  border-radius: 16px;
+  font-size: 0.94rem;
+}
+
+.pill-stat-biblio.puntos {
+  background: #fef08a;
+  border: 2px solid #facc15;
+  color: #854d0e;
+  box-shadow: 0 3px 0 #eab308;
+}
+
+.pill-stat-biblio.racha {
+  background: #ffedd5;
+  border: 2px solid #fb923c;
+  color: #9a3412;
+  box-shadow: 0 3px 0 #ea580c;
+}
+
+.cuerpo-header-biblio {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.etiqueta-bienvenida {
+  display: inline-block;
+  background: #fce7f3;
+  color: #be185d;
+  border: 1.5px solid #f9a8d4;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.titulo-y-meta h1 {
+  margin: 0 0 4px;
+  font-size: 1.85rem;
+  color: #6d28d9;
+}
+
+.subtitulo-biblio {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #475569;
+}
+
+.selector-edad-card {
+  background: #f5f3ff;
+  border: 2.5px solid #c4b5fd;
+  border-radius: 20px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.08);
+}
+
+.selector-edad-card label {
+  font-weight: 700;
+  color: #5b21b6;
+  font-size: 0.94rem;
+}
+
+.selector-edad-card select {
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 2px solid #8b5cf6;
+  background: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+/* ==================== FILTROS DE CATEGORÍA ==================== */
+.barra-filtros-categorias {
+  max-width: 1220px;
+  margin: 0 auto 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-cat {
+  background: #ffffff;
+  border: 2.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 11px 18px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 0 #cbd5e1;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-cat:hover {
+  transform: translateY(-2px);
+}
+
+.btn-cat.activo {
+  background: linear-gradient(135deg, #3b82f6, #4f46e5);
+  border-color: #3730a3;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #3730a3;
+}
+
+.btn-cat.cat-cuentos.activo {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-color: #15803d;
+  box-shadow: 0 4px 0 #15803d;
+}
+
+.btn-cat.cat-fabulas.activo {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  border-color: #c2410c;
+  box-shadow: 0 4px 0 #c2410c;
+}
+
+.btn-cat.cat-poemas.activo {
+  background: linear-gradient(135deg, #ec4899, #db2777);
+  border-color: #be185d;
+  box-shadow: 0 4px 0 #be185d;
+}
+
+.btn-cat.cat-leyendas.activo {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  border-color: #5b21b6;
+  box-shadow: 0 4px 0 #5b21b6;
+}
+
+.btn-cat.bloqueado {
+  opacity: 0.8;
+  background: #f8fafc;
+}
+
+.nota-candado {
+  background: #fef08a;
+  color: #854d0e;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+}
+
+.alerta-candado {
+  max-width: 1220px;
+  margin: 0 auto 18px;
+  background: #fef3c7;
+  border: 2.5px solid #f59e0b;
+  color: #92400e;
+  padding: 13px 18px;
+  border-radius: 18px;
+  font-weight: 700;
+}
+
+/* ==================== CUADRÍCULA DE TARJETAS ILUSTRADAS ==================== */
+.grid-tarjetas-lecturas {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+.card-lectura {
+  background: #ffffff;
+  border: 3px solid #e9d5ff;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #e9d5ff, 0 12px 22px rgba(109, 40, 217, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card-lectura:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 0 #d8b4fe, 0 18px 28px rgba(109, 40, 217, 0.14);
+}
+
+.card-lectura.card-bloqueada {
+  opacity: 0.78;
+}
+
+.portada-lectura {
+  position: relative;
+  height: 190px;
+  background: linear-gradient(135deg, #fce7f3, #e0f2fe);
+  overflow: hidden;
+  border-bottom: 3px solid #f3e8ff;
+}
+
+.portada-lectura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.card-lectura:hover .portada-lectura img {
+  transform: scale(1.04);
+}
+
+.badge-categoria {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 13px;
+  border-radius: 14px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.badge-categoria.tag-cuentos { background: #16a34a; }
+.badge-categoria.tag-fábulas { background: #ea580c; }
+.badge-categoria.tag-poemas { background: #db2777; }
+.badge-categoria.tag-leyendas { background: #7c3aed; }
+
+.badge-palabras {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #ffffff;
+  padding: 5px 11px;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.info-card-lectura {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+}
+
+.info-card-lectura h3 {
+  margin: 0;
+  font-size: 1.24rem;
+  color: #1e293b;
+}
+
+.info-card-lectura p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.48;
+  flex: 1;
+}
+
+.btn-leer-historia {
+  margin-top: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.96rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #7e22ce;
+}
+
+/* ==================== VISTA LECTOR INMERSIVO ==================== */
+.vista-lector {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.barra-controles-lector {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.btn-regresar-lista {
+  background: #ffffff;
+  border: 2.5px solid #c084fc;
+  color: #581c87;
+  padding: 10px 18px;
+  border-radius: 16px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #c084fc;
+}
+
+.herramientas-lectura {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-tool-lector {
+  background: #ffffff;
+  border: 2.5px solid #cbd5e1;
+  padding: 9px 15px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #cbd5e1;
+}
+
+.btn-tool-lector.voz {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 3px 0 #0369a1;
+}
+
+.btn-tool-lector.voz.activa {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: #991b1b;
+  box-shadow: 0 3px 0 #991b1b;
+}
+
+.hoja-lectura {
+  background: #fffdf7;
+  border: 3.5px solid #e9d5ff;
+  border-radius: 30px;
+  padding: 26px;
+  margin-bottom: 22px;
+  box-shadow: 0 10px 0 #e9d5ff, 0 16px 32px rgba(0, 0, 0, 0.06);
+}
+
+.encabezado-hoja {
+  margin-bottom: 20px;
+}
+
+.marco-ilustracion-lector {
+  border-radius: 22px;
+  overflow: hidden;
+  border: 3px solid #f3e8ff;
+  margin-bottom: 16px;
+  background: #fdf4ff;
+}
+
+.banner-ilustracion-lector {
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+  display: block;
+}
+
+.meta-hoja {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.meta-hoja .badge-categoria {
+  position: static;
+}
+
+.pill-conteo-real {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 1.5px solid #d8b4fe;
+  padding: 5px 13px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.encabezado-hoja h2 {
+  margin: 0;
+  font-size: 1.95rem;
+  color: #4c1d95;
+}
+
+.cuerpo-texto-lectura {
+  line-height: 1.8;
+  color: #1e293b;
+}
+
+.parrafo-lectura {
+  margin: 0 0 18px;
+}
+
+.cuerpo-texto-lectura.estilo-poema {
+  text-align: center;
+  white-space: pre-line;
+  background: linear-gradient(135deg, #fdf4ff, #fce7f3);
+  padding: 22px;
+  border-radius: 22px;
+  border: 2.5px dashed #d8b4fe;
+}
+
+.caja-moraleja {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #fef9c3;
+  border: 2.5px solid #facc15;
+  border-left: 8px solid #eab308;
+  padding: 16px 18px;
+  border-radius: 18px;
+  margin-top: 18px;
+  color: #713f12;
+}
+
+.icono-moraleja {
+  font-size: 1.5rem;
+}
+
+.caja-moraleja p {
+  margin: 4px 0 0;
+}
+
+/* ==================== QUIZ DE 5 PREGUNTAS ==================== */
+.caja-quiz-lectura {
+  background: #ffffff;
+  border: 3.5px solid #bae6fd;
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 10px 0 #bae6fd, 0 14px 28px rgba(2, 132, 199, 0.08);
+}
+
+.cabecera-quiz {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.cabecera-quiz h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #0369a1;
+}
+
+.badge-premio-quiz {
+  background: #fef08a;
+  color: #854d0e;
+  border: 2px solid #facc15;
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.bloque-pregunta {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.enunciado-q {
+  font-weight: 700;
+  font-size: 1.02rem;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+}
+
+.num-pregunta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 50%;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.88rem;
+}
+
+.opciones-q {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-opcion-q {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #334155;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-opcion-q:hover {
+  transform: translateX(3px);
+  border-color: #38bdf8;
+}
+
+.letra-opcion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.84rem;
+}
+
+.btn-opcion-q.seleccionada {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.btn-opcion-q.seleccionada .letra-opcion {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.btn-opcion-q.correcta {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.btn-opcion-q.correcta .letra-opcion {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.btn-opcion-q.incorrecta {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.btn-opcion-q.incorrecta .letra-opcion {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-calificar-quiz {
+  width: 100%;
+  padding: 15px;
+  margin-top: 6px;
+  border-radius: 18px;
+  border: none;
+  background: linear-gradient(90deg, #16a34a, #10b981);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.08rem;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #15803d;
+}
+
+.btn-calificar-quiz:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.resultado-quiz {
+  margin-top: 12px;
+  background: #dcfce7;
+  border: 2.5px solid #22c55e;
+  color: #14532d;
+  padding: 16px;
+  border-radius: 18px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+/* ==================== ADAPTACIÓN MÓVIL ==================== */
+@media (max-width: 768px) {
+  .contenedor-biblioteca {
+    padding: 12px;
+  }
+
+  .header-biblioteca {
+    padding: 16px;
+    border-radius: 22px;
+  }
+
+  .titulo-y-meta h1 {
+    font-size: 1.38rem;
+  }
+
+  .selector-edad-card {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grid-tarjetas-lecturas {
+    grid-template-columns: 1fr;
+  }
+
+  .hoja-lectura,
+  .caja-quiz-lectura {
+    padding: 18px;
+  }
+
+  .encabezado-hoja h2 {
+    font-size: 1.48rem;
+  }
+}

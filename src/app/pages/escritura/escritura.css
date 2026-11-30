@@ -1,0 +1,313 @@
+.contenedor-ortografia {
+  min-height: 100vh;
+  padding: 20px;
+  font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1e293b;
+  background-color: #fffbeb;
+  background-image:
+    radial-gradient(rgba(245, 158, 11, 0.2) 5px, transparent 5px),
+    radial-gradient(rgba(168, 85, 247, 0.14) 5px, transparent 5px),
+    linear-gradient(135deg, #fef3c7 0%, #fff7ed 50%, #f5f3ff 100%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+  background-position: 0 0, 28px 28px, 0 0;
+  box-sizing: border-box;
+}
+
+.header-ortografia {
+  max-width: 1180px;
+  margin: 0 auto 22px;
+  background: #ffffff;
+  border: 3.5px solid #f59e0b;
+  border-radius: 28px;
+  padding: 22px 26px;
+  box-shadow: 0 10px 0 #fde68a, 0 16px 32px rgba(217, 119, 6, 0.1);
+}
+
+.top-bar-ort {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.btn-volver-ort {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #ffffff;
+  border: none;
+  border-radius: 15px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #78350f;
+}
+
+.badges-ort { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.pill-ort { padding: 7px 14px; border-radius: 14px; font-weight: 700; font-size: 0.92rem; }
+.pill-ort.progreso { background: #ffedd5; border: 2px solid #fdba74; color: #9a3412; }
+.pill-ort.puntos { background: #fef9c3; border: 2px solid #facc15; color: #854d0e; }
+
+.header-ortografia h1 { margin: 0 0 6px; font-size: 1.9rem; color: #92400e; }
+.header-ortografia p { margin: 0 0 14px; color: #475569; font-size: 1rem; }
+
+.filtros-ortografia { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.filtros-ortografia button {
+  padding: 9px 16px;
+  border-radius: 14px;
+  border: 2px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filtros-ortografia button.activo {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border-color: #b45309;
+}
+
+.grid-juegos-ort {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card-juego-ort {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.card-juego-ort:hover { transform: translateY(-4px); }
+.card-juego-ort.naranja { border: 3px solid #f59e0b; box-shadow: 0 7px 0 #fde68a; }
+.card-juego-ort.azul { border: 3px solid #38bdf8; box-shadow: 0 7px 0 #bae6fd; }
+.card-juego-ort.morado { border: 3px solid #a855f7; box-shadow: 0 7px 0 #e9d5ff; }
+.card-juego-ort.verde { border: 3px solid #10b981; box-shadow: 0 7px 0 #a7f3d0; }
+.card-juego-ort.dominado { background: #f0fdf4; }
+
+.top-card-ort { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.badge-num-juego { background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 10px; font-weight: 700; font-size: 0.82rem; }
+.badge-cat-juego { background: #f1f5f9; color: #475569; padding: 3px 10px; border-radius: 10px; font-weight: 700; font-size: 0.78rem; }
+.icono-juego-ort { font-size: 2.3rem; }
+.card-juego-ort h3 { margin: 0; font-size: 1.2rem; color: #0f172a; }
+.card-juego-ort p { margin: 0; color: #475569; font-size: 0.92rem; line-height: 1.4; }
+.pie-card-ort { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 700; color: #64748b; }
+.tag-completado { color: #059669; }
+
+.btn-jugar-ort {
+  margin-top: 4px;
+  width: 100%;
+  padding: 11px;
+  border-radius: 15px;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.96rem;
+  cursor: pointer;
+}
+
+.btn-jugar-ort.naranja { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-jugar-ort.azul { background: linear-gradient(135deg, #0284c7, #2563eb); }
+.btn-jugar-ort.morado { background: linear-gradient(135deg, #9333ea, #7c3aed); }
+.btn-jugar-ort.verde { background: linear-gradient(135deg, #10b981, #059669); }
+
+.arena-juego-ort {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 3.5px solid #f59e0b;
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 10px 0 #fde68a;
+}
+
+.top-arena-ort {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.btn-salir-juego {
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  color: #334155;
+  padding: 8px 15px;
+  border-radius: 13px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.badge-tema-activo { padding: 6px 14px; border-radius: 13px; color: #ffffff; font-weight: 700; font-size: 0.9rem; }
+.badge-tema-activo.naranja { background: #d97706; }
+.badge-tema-activo.azul { background: #0284c7; }
+.badge-tema-activo.morado { background: #7c3aed; }
+.badge-tema-activo.verde { background: #059669; }
+
+.barra-info-inciso { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pill-inciso-num, .pill-dinamica, .pill-aciertos-ort { padding: 5px 12px; border-radius: 12px; font-weight: 700; font-size: 0.86rem; }
+.pill-inciso-num { background: #fef3c7; color: #92400e; }
+.pill-dinamica { background: #e0f2fe; color: #0369a1; }
+.pill-aciertos-ort { background: #dcfce7; color: #166534; }
+
+.barra-progreso-ort { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+.relleno-progreso-ort { height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); transition: width 0.25s ease; }
+
+.consigna-ort { font-size: 1.3rem; color: #0f172a; margin: 0 0 14px; }
+
+.caja-oracion-completar {
+  background: #fffbeb;
+  border: 2.5px dashed #f59e0b;
+  border-radius: 18px;
+  padding: 16px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #78350f;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.grid-opciones-ort { display: flex; flex-direction: column; gap: 12px; }
+
+.btn-opcion-ort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2.5px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #1e293b;
+  cursor: pointer;
+  text-align: left;
+}
+
+.btn-opcion-ort.correcta { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.btn-opcion-ort.incorrecta { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
+
+.letra-opcion {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zona-escribir-ort { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 20px; padding: 18px; }
+.pista-ort { margin: 0 0 12px; color: #0369a1; font-size: 0.98rem; }
+.fila-input-ort { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.input-palabra-ort {
+  flex: 1;
+  min-width: 220px;
+  padding: 13px 16px;
+  border-radius: 15px;
+  border: 3px solid #f59e0b;
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.btn-comprobar-ort {
+  padding: 13px 22px;
+  border-radius: 15px;
+  border: none;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.alerta-ort { margin-top: 18px; padding: 16px; border-radius: 18px; }
+.alerta-ort.ok { background: #dcfce7; border: 2px solid #22c55e; color: #14532d; }
+.alerta-ort.error { background: #fef3c7; border: 2px solid #f59e0b; color: #78350f; }
+.titulo-alerta-ort { font-weight: 700; font-size: 1.08rem; margin-bottom: 6px; }
+.alerta-ort p { margin: 0 0 14px; }
+
+.btn-siguiente-ort {
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.resultado-final-ort { text-align: center; padding: 16px; }
+.trofeo-ort { font-size: 4rem; margin-bottom: 8px; }
+.resultado-final-ort h2 { margin: 0 0 6px; color: #78350f; font-size: 1.75rem; }
+.sub-res-ort { margin: 0 0 14px; color: #475569; font-weight: 700; }
+
+.puntaje-caja-ort {
+  display: inline-block;
+  background: #fef3c7;
+  border: 2.5px solid #f59e0b;
+  color: #92400e;
+  padding: 10px 22px;
+  border-radius: 16px;
+  font-size: 1.25rem;
+  margin-bottom: 14px;
+}
+
+.bono-ort {
+  background: #dcfce7;
+  border: 2px solid #22c55e;
+  color: #14532d;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.botones-fin-ort { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+.btn-reintentar-ort,
+.btn-otro-juego-ort {
+  padding: 12px 20px;
+  border-radius: 15px;
+  border: none;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.btn-reintentar-ort { background: #e2e8f0; color: #1e293b; }
+.btn-otro-juego-ort { background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; }
+
+@media (max-width: 720px) {
+  .contenedor-ortografia { padding: 12px; }
+  .grid-juegos-ort { grid-template-columns: 1fr; }
+  .fila-input-ort button, .botones-fin-ort button { width: 100%; }
+}

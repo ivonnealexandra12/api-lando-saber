@@ -1,0 +1,203 @@
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.registro-screen {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #fdf2f8 0%, #fbcfe8 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 30px 15px;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.registro-card {
+  background: #ffffff;
+  border-radius: 32px;
+  padding: 35px 30px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 15px 35px rgba(236, 72, 153, 0.15);
+  border: 2px solid #fbcfe8;
+}
+
+/* ENCABEZADO Y LOGO */
+.registro-header {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.registro-logo {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.2);
+}
+
+.badge-tag {
+  display: inline-block;
+  background: #fef3c7;
+  color: #d97706;
+  font-size: 0.78rem;
+  font-weight: bold;
+  padding: 4px 12px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.registro-header h2 {
+  margin: 5px 0;
+  color: #1f2937;
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+.registro-header p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+/* FORMULARIO Y CAMPOS CORREGIDOS */
+.registro-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.form-group label, .group-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.input-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 14px;
+  font-size: 1rem;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.input-wrapper input {
+  width: 100%;
+  padding: 12px 14px 12px 42px;
+  border-radius: 16px;
+  border: 2px solid #fbcfe8;
+  background-color: #fdf2f8;
+  font-size: 0.95rem;
+  color: #1f2937;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.input-wrapper input:focus {
+  border-color: #ec4899;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.15);
+}
+
+/* Contenedor en cuadrícula (filas y columnas) */
+.avatar-selector {
+  display: grid;
+  width: 100%;              /* ¡CLAVE! Obliga al grid a usar todo el ancho disponible */
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 12px;                /* Espacio entre filas y columnas */
+  justify-items: center;    /* Centra cada círculo en su celda */
+  padding: 8px 4px;
+  box-sizing: border-box;
+}
+
+/* Botón de cada avatar */
+.avatar-item {
+  width: 56px;              /* Tamaño circular fijo */
+  height: 56px;
+  border-radius: 50%;
+  padding: 4px;
+  background: #ffffff;
+  border: 2px solid transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+/* Estilo cuando está seleccionado */
+.avatar-item.selected {
+  border-color: #ff8fab;    /* Tu rosa fuerte */
+  transform: scale(1.1);
+}
+
+/* Imagen dentro del botón */
+.avatar-img-choice {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+/* BOTÓN DE CREAR CUENTA */
+.btn-submit {
+  width: 100%;
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+  color: #ffffff;
+  border: none;
+  padding: 14px;
+  border-radius: 18px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+  box-shadow: 0 6px 18px rgba(236, 72, 153, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(236, 72, 153, 0.45);
+}
+
+/* PIE DE PÁGINA */
+.form-footer {
+  text-align: center;
+  margin-top: 10px;
+}
+
+.form-footer p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #6b7280;
+}
+
+.form-footer a {
+  color: #ec4899;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.form-footer a:hover {
+  text-decoration: underline;
+}

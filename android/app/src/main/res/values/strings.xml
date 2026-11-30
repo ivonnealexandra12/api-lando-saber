@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Api-Lando Saber</string>
+    <string name="title_activity_main">Api-Lando Saber</string>
+    <string name="package_name">com.apilandosaber.app</string>
+    <string name="custom_url_scheme">com.apilandosaber.app</string>
+</resources>

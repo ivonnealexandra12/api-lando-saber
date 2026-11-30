@@ -1,0 +1,101 @@
+<div class="registro-screen">
+  <div class="registro-card">
+    
+    <div class="registro-header">
+      <img src="logo.png" alt="Logo Api-Lando Saber" class="registro-logo" />
+      <span class="badge-tag">✨ Registro de Nuevo Alumno</span>
+      <h2>¡Únete a la Aventura!</h2>
+      <p>Elige tu avatar y crea tu cuenta para comenzar</p>
+    </div>
+
+    <form (ngSubmit)="registrarUsuario()" class="registro-form">
+      
+      <!-- SELECTOR DE AVATARES -->
+      <div class="form-group">
+        <label class="group-label">Elige tu Avatar 🎨</label>
+        <div class="avatar-selector">
+          <button 
+            type="button"
+            *ngFor="let av of avatares" 
+            class="avatar-item" 
+            [class.selected]="av.id === avatarSeleccionado.id"
+            (click)="seleccionarAvatar(av)"
+            [title]="av.nombre">
+            <img [src]="av.url" [alt]="av.nombre" class="avatar-img-choice" />
+          </button>
+        </div>
+      </div>
+
+      <!-- NOMBRE COMPLETO -->
+      <div class="form-group">
+        <label for="nombre">Nombre completo</label>
+        <div class="input-wrapper">
+          <span class="input-icon">👤</span>
+          <input 
+            id="nombre"
+            type="text" 
+            [(ngModel)]="nombre" 
+            name="nombre" 
+            placeholder="Ej. Mateo" 
+            required 
+          />
+        </div>
+      </div>
+
+      <!-- EDAD -->
+      <div class="form-group">
+        <label for="edad">Edad (para adaptar tus actividades)</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🎂</span>
+          <input 
+            id="edad"
+            type="number" 
+            [(ngModel)]="edad" 
+            name="edad" 
+            placeholder="Ej. 7" 
+            required 
+          />
+        </div>
+      </div>
+
+      <!-- CORREO ELECTRÓNICO -->
+      <div class="form-group">
+        <label for="correo">Correo electrónico</label>
+        <div class="input-wrapper">
+          <span class="input-icon">✉️</span>
+          <input 
+            id="correo"
+            type="email" 
+            [(ngModel)]="correo" 
+            name="correo" 
+            placeholder="tu@correo.com" 
+            required 
+          />
+        </div>
+      </div>
+
+      <!-- CONTRASEÑA -->
+      <div class="form-group">
+        <label for="contrasena">Contraseña</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔑</span>
+          <input 
+            id="contrasena"
+            type="password" 
+            [(ngModel)]="contrasena" 
+            name="contrasena" 
+            placeholder="Mínimo 6 caracteres" 
+            required 
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Crear Cuenta 🚀</button>
+
+      <div class="form-footer">
+  <p>¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión aquí</a></p>
+</div>
+
+    </form>
+  </div>
+</div>

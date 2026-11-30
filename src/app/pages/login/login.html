@@ -1,0 +1,71 @@
+<div class="login-screen">
+  <!-- Fondo decorativo pastel con burbujas -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+  <div class="bg-shape shape-3"></div>
+
+  <!-- Tarjeta Contenedora Principal -->
+  <main class="login-card-container">
+    
+    <!-- Encabezado con el Logo -->
+    <header class="card-header">
+      <div class="logo-wrapper">
+        <img 
+          src="logo.png" 
+          alt="Api-Lando Saber Logo" 
+          class="app-logo"
+          (error)="fallbackLogo($event)" 
+        />
+      </div>
+      <div class="badge-tag">✨ Plataforma Educativa</div>
+      <h1 class="title">Api-Lando Saber</h1>
+      <p class="subtitle">¡Aprende, juega y descubre todos los días!</p>
+    </header>
+
+    <!-- Formulario Estilizado Tipo Dribbble -->
+    <form (ngSubmit)="iniciarSesion()" class="login-form">
+      <div class="input-field">
+        <label for="email">Correo electrónico</label>
+        <div class="input-box">
+          <span class="field-icon">✉️</span>
+          <input 
+            type="email" 
+            id="email" 
+            [(ngModel)]="email" 
+            name="email" 
+            placeholder="tu@correo.com" 
+            required 
+          />
+        </div>
+      </div>
+
+      <div class="input-field">
+        <label for="password">Contraseña</label>
+        <div class="input-box">
+          <span class="field-icon">🔑</span>
+          <input 
+            type="password" 
+            id="password" 
+            [(ngModel)]="password" 
+            name="password" 
+            placeholder="••••••••" 
+            required 
+          />
+        </div>
+      </div>
+
+      <p *ngIf="errorMsg" class="error-badge">⚠️ {{ errorMsg }}</p>
+
+      <button type="submit" class="btn-submit" [disabled]="cargando">
+        <span>{{ cargando ? 'Iniciando...' : 'Entrar a Jugar' }}</span>
+        <span class="btn-icon">🚀</span>
+      </button>
+    </form>
+
+    <!-- Pie de Tarjeta -->
+    <footer class="card-footer">
+      <p>¿Nuevo por aquí? <a routerLink="/registro" class="register-link">Regístrate gratis</a></p>
+    </footer>
+
+  </main>
+</div>

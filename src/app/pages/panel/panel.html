@@ -1,0 +1,597 @@
+<div class="contenedor-panel" [ngClass]="'tema-' + temaPastel">
+  <!-- ==================== COLUMNA IZQUIERDA: MI PERSONAJE, RACHA, PROTECTOR Y CLÓSET ==================== -->
+  <aside class="columna-perfil">
+    <div class="etiqueta-superior-personaje">✨ Mi Personaje ✨</div>
+
+    <!-- ESCENARIO DE AVATAR INTERACTIVO (COMPATIBLE CON MÓVIL Y PC) -->
+    <div
+      class="escenario-avatar"
+      (click)="modalPersonalizarAbierto = true"
+      (dragover)="permitirSoltarEnAvatar($event)"
+      (drop)="soltarEnEscenarioAvatar($event)"
+      title="Haz clic para cambiar avatar o arrastra tus accesorios">
+      <img
+        [src]="obtenerUrlPublic(avatarSeleccionado)"
+        (error)="manejarErrorImagen($event, avatarSeleccionado)"
+        alt="Mi Avatar"
+        class="imagen-avatar-base" />
+
+      <div
+        *ngFor="let col of articulosColocados"
+        class="articulo-sobre-avatar"
+        (pointerdown)="iniciarArrastreTactil($event, col)"
+        (pointermove)="moverArrastreTactil($event)"
+        (pointerup)="soltarArrastreTactil($event)"
+        (click)="$event.stopPropagation()"
+        [style.left.%]="col.xPercent"
+        [style.top.%]="col.yPercent"
+        [style.width.px]="col.tamanoPx"
+        [title]="col.nombre + ' (Arrastra para mover)'">
+        <img
+          [src]="obtenerUrlPublic(col.imagenUrl)"
+          (error)="manejarErrorImagen($event, col.imagenUrl)"
+          [alt]="col.nombre" />
+        <button
+          type="button"
+          class="btn-quitar-mini"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="quitarArticuloDelAvatar(col.id)"
+          title="Quitar accesorio">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-verde-completo" (click)="modalPersonalizarAbierto = true">
+      🎨 Personalizar Avatar y Nombre
+    </button>
+
+    <!-- DATOS DEL ALUMNO: NOMBRE, EDAD, PUNTOS Y RACHA -->
+    <div class="grid-datos-alumno">
+      <div class="chip-dato chip-amarillo">👤 {{ nombreUsuario }}</div>
+
+      <select class="select-edad-alumno" [(ngModel)]="edadNino" (change)="cambiarEdad()">
+        <option *ngFor="let ed of edadesDisponibles" [value]="ed">🎂 {{ ed }} años</option>
+      </select>
+
+      <div class="chip-dato chip-dorado">⭐ {{ puntos }} Pts</div>
+      <div class="chip-dato chip-naranja">🔥 {{ diasRacha }} día(s)</div>
+    </div>
+
+    <!-- TARJETA DE PROTECTOR DE RACHA -->
+    <div class="tarjeta-protector-racha">
+      <div class="fila-titulo-protector">
+        <span>🛡️ <strong>Protector de Racha</strong></span>
+        <span class="badge-protectores">{{ protectoresRacha }} activo(s)</span>
+      </div>
+      <p class="desc-protector">Salva tu racha si un día no entras. Gánalo cada 5 actividades o por 1000 Pts.</p>
+
+      <div class="botones-protector">
+        <button
+          type="button"
+          *ngIf="actividadesParaProtector >= 5"
+          class="btn-reclamar-escudo"
+          (click)="reclamarProtectorPorActividades()">
+          🎁 ¡Canjear Gratis! (5/5 Act.)
+        </button>
+
+        <button
+          type="button"
+          class="btn-comprar-escudo"
+          [disabled]="puntos < 1000"
+          (click)="comprarProtectorRacha()">
+          🛡️ Comprar (1000 Pts)
+        </button>
+      </div>
+
+      <small class="texto-progreso-escudo">
+        Progreso escudo gratis: {{ actividadesParaProtector % 5 }} / 5 actividades
+      </small>
+    </div>
+
+    <!-- INSIGNIAS POR RACHA -->
+    <button type="button" class="btn-insignias-racha" (click)="abrirInsignias()">
+      🏅 Insignias por Racha: {{ insigniasDesbloqueadasCount }}/{{ insigniasRacha.length }}
+    </button>
+
+    <!-- MI CLÓSET Y TIENDITA VIRTUAL -->
+    <div class="caja-closet-panel">
+      <div class="cabecera-closet">
+        <span>🎒 <strong>Mi Clóset ({{ articulosDesbloqueados.length }})</strong></span>
+        <button type="button" class="btn-tiendita-naranja" (click)="modalTienditaAbierto = true">
+          🛍️ Tiendita Virtual
+        </button>
+      </div>
+
+      <div *ngIf="articulosDesbloqueados.length > 0" class="mini-lista-closet">
+        <div
+          *ngFor="let item of articulosDesbloqueados"
+          class="mini-item-closet"
+          draggable="true"
+          (dragstart)="iniciarArrastreNuevo(item)"
+          (click)="colocarArticuloEnCentro(item)"
+          [title]="'Toca o arrastra para poner ' + item.nombre">
+          <img
+            [src]="obtenerUrlPublic(item.imagenUrl)"
+            (error)="manejarErrorImagen($event, item.imagenUrl)"
+            [alt]="item.nombre" />
+        </div>
+      </div>
+
+      <div *ngIf="proximoArticuloDesbloqueable as prox" class="tarjeta-proximo-desbloqueo" (click)="modalTienditaAbierto = true">
+        <img
+          [src]="obtenerUrlPublic(prox.item.imagenUrl)"
+          (error)="manejarErrorImagen($event, prox.item.imagenUrl)"
+          alt="Próximo" />
+        <div>
+          <strong>
+            {{ prox.faltan === 0 ? '✨ ¡Listo para desbloquear ' + prox.item.nombre + '!' : '🔒 Próximo: ' + prox.item.nombre }}
+          </strong>
+          <span>⭐ Cuesta {{ prox.item.precio }} Pts</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCESOS RÁPIDOS DE SONIDO, AJUSTES Y PADRES -->
+    <div class="fila-botones-utilidad">
+      <button type="button" class="btn-utilidad" (click)="alternarSonido()">
+        {{ sonidoActivo ? '🔊 Música ON' : '🔇 Música OFF' }}
+      </button>
+      <button type="button" class="btn-utilidad" (click)="modalConfigAbierto = true">⚙️ Tema</button>
+      <button type="button" class="btn-utilidad btn-padres-util" (click)="abrirModalPadres()">👨‍👩‍👧 Padres</button>
+    </div>
+  </aside>
+
+  <!-- ==================== COLUMNA DERECHA: BANNER, MATERIAS, PROGRESO DIDÁCTICO Y TAREAS ==================== -->
+  <main class="columna-principal">
+    <!-- BANNER SUPERIOR -->
+    <header class="banner-bienvenida">
+      <div class="bloque-logo-titulo">
+        <img
+          [src]="obtenerUrlPublic('logo.png')"
+          (error)="manejarErrorImagen($event, 'logo.png')"
+          alt="Logo Api-Lando Saber"
+          class="logo-redondo-banner" />
+        <div>
+          <h1>✨ Api-Lando Saber ✨</h1>
+          <p>🚀 Aprende jugando, gana estrellas y colecciona amigos</p>
+          <div class="fila-chips-banner">
+            <span class="chip-tiempo-hoy">⏱️ Tiempo restante hoy: <strong>{{ tiempoFormateado }}</strong></span>
+            <button type="button" class="btn-musica-banner" (click)="alternarSonido()">
+              {{ sonidoActivo ? '🎵 Pausar Música' : '🎵 Escuchar Música' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="mensajeRacha" class="banner-notificacion-racha">
+        {{ mensajeRacha }}
+      </div>
+    </header>
+
+    <!-- TARJETAS DE LAS 5 SECCIONES DE APRENDIZAJE -->
+    <section class="panel-verde-materias">
+      <h2>¡Hola, {{ nombreUsuario }}! 👋🌟</h2>
+      <p>Selecciona la sección que quieres practicar hoy (Adaptado para {{ edadNino }} años):</p>
+
+      <div class="grid-cinco-materias">
+        <article class="tarjeta-materia" (click)="navegarA('/cuentos')">
+          <div class="icono-materia bg-morado">📚</div>
+          <div>
+            <h3>Cuentos Interactivos</h3>
+            <p>Lecturas, fábulas, poemas y leyendas adaptadas a nivel de {{ edadNino }} años.</p>
+          </div>
+        </article>
+
+        <article class="tarjeta-materia" (click)="navegarA('/matematicas')">
+          <div class="icono-materia bg-azul">🔢</div>
+          <div>
+            <h3>Matemáticas</h3>
+            <p>Operaciones, problemas y retos ajustados para tu edad.</p>
+          </div>
+        </article>
+
+        <article class="tarjeta-materia" (click)="navegarA('/ambiente')">
+          <div class="icono-materia bg-verde">🌱</div>
+          <div>
+            <h3>Medio Ambiente</h3>
+            <p>Limpieza de bosques, reciclaje y hábitos sostenibles.</p>
+          </div>
+        </article>
+
+        <article class="tarjeta-materia" (click)="navegarA('/escritura')">
+          <div class="icono-materia bg-naranja">✏️</div>
+          <div>
+            <h3>Escritura</h3>
+            <p>15 juegos de ortografía, acentos, uso de B/V, mayúsculas y oraciones.</p>
+          </div>
+        </article>
+
+        <article class="tarjeta-materia" (click)="navegarA('/tutor-ia')">
+          <div class="icono-materia bg-indigo">🤖</div>
+          <div>
+            <h3>Evaluador IA</h3>
+            <p>Tests temáticos interactivos que detectan tus fortalezas y avances.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL DE PROGRESO DIDÁCTICO DEL ALUMNO ==================== -->
+    <section class="panel-progreso-didactico">
+      <div class="cabecera-progreso-didactico">
+        <div>
+          <span class="etiqueta-mapa-aprendizaje">📊 Mi Mapa de Aprendizaje</span>
+          <h2>🌟 Tu Progreso General: {{ porcentajeGlobalAlumno }}%</h2>
+        </div>
+        <button type="button" class="btn-reporte-padres-progreso" (click)="abrirModalPadres()">
+          👨‍👩‍👧 Reporte para Padres y Tutores
+        </button>
+      </div>
+
+      <div class="grid-cuatro-barras-alumno">
+        <div class="card-avance-materia" (click)="navegarA('/matematicas')">
+          <div class="top-avance">
+            <span>🔢 <strong>Matemáticas</strong></span>
+            <span class="porcentaje-azul">{{ porcentajesAlumno.matematicas }}%</span>
+          </div>
+          <div class="barra-fondo-didactica">
+            <div class="barra-relleno-didactica relleno-azul" [style.width.%]="porcentajesAlumno.matematicas"></div>
+          </div>
+          <div class="pie-avance">
+            <span>{{ porcentajesAlumno.matematicas >= 80 ? '🏆 ¡Súper Estrella!' : '🚀 ¡Sigue practicando!' }}</span>
+            <span>Ir a jugar →</span>
+          </div>
+        </div>
+
+        <div class="card-avance-materia" (click)="navegarA('/cuentos')">
+          <div class="top-avance">
+            <span>📚 <strong>Cuentos y Lectura</strong></span>
+            <span class="porcentaje-morado">{{ porcentajesAlumno.lectura }}%</span>
+          </div>
+          <div class="barra-fondo-didactica">
+            <div class="barra-relleno-didactica relleno-morado" [style.width.%]="porcentajesAlumno.lectura"></div>
+          </div>
+          <div class="pie-avance">
+            <span>{{ porcentajesAlumno.lectura >= 80 ? '🏆 ¡Gran Lector!' : '📖 Descubre historias' }}</span>
+            <span>Ir a leer →</span>
+          </div>
+        </div>
+
+        <div class="card-avance-materia" (click)="navegarA('/ambiente')">
+          <div class="top-avance">
+            <span>🌱 <strong>Medio Ambiente</strong></span>
+            <span class="porcentaje-verde">{{ porcentajesAlumno.ambiente }}%</span>
+          </div>
+          <div class="barra-fondo-didactica">
+            <div class="barra-relleno-didactica relleno-verde" [style.width.%]="porcentajesAlumno.ambiente"></div>
+          </div>
+          <div class="pie-avance">
+            <span>{{ porcentajesAlumno.ambiente >= 80 ? '🏆 ¡Guardián Verde!' : '♻️ Cuida el planeta' }}</span>
+            <span>Ir a cuidar →</span>
+          </div>
+        </div>
+
+        <div class="card-avance-materia" (click)="navegarA('/escritura')">
+          <div class="top-avance">
+            <span>✏️ <strong>Escritura</strong></span>
+            <span class="porcentaje-naranja">{{ porcentajesAlumno.ortografia }}%</span>
+          </div>
+          <div class="barra-fondo-didactica">
+            <div class="barra-relleno-didactica relleno-naranja" [style.width.%]="porcentajesAlumno.ortografia"></div>
+          </div>
+          <div class="pie-avance">
+            <span>{{ porcentajesAlumno.ortografia >= 80 ? '🏆 ¡Maestro de Letras!' : '✍️ 15 retos listos' }}</span>
+            <span>Ir a escribir →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TABLÓN DE TAREAS Y DESAFÍOS ==================== -->
+    <section class="panel-tablon-tareas">
+      <div class="cabecera-tablon">
+        <div>
+          <h2>📋 Tablón de Tareas y Desafíos ({{ tareasCompletadasCount }}/{{ tareas.length }})</h2>
+          <p>Completa misiones para ganar estrellas y acercarte a tu Protector de Racha.</p>
+        </div>
+
+        <div class="controles-tablon">
+          <button type="button" class="btn-nueva-tarea" (click)="mostrarFormularioNuevaTarea = !mostrarFormularioNuevaTarea">
+            {{ mostrarFormularioNuevaTarea ? '✕ Cerrar' : '➕ Crear mi Tarea' }}
+          </button>
+
+          <select class="select-orden-tareas" [(ngModel)]="ordenTareas">
+            <option value="importancia">🔥 Ordenar: Importancia</option>
+            <option value="fecha">📅 Ordenar: Fecha</option>
+            <option value="puntos">⭐ Ordenar: Puntos</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- FORMULARIO PARA QUE LOS NIÑOS CREEN SUS PROPIAS TAREAS -->
+      <div *ngIf="mostrarFormularioNuevaTarea" class="form-crear-tarea-nino">
+        <input
+          type="text"
+          [(ngModel)]="nuevaTareaTitulo"
+          placeholder="Escribe tu meta (ej. Repasar tabla del 5)..."
+          class="input-tarea-nino" />
+        <select [(ngModel)]="nuevaTareaImportancia" class="select-tarea-nino">
+          <option value="Alta">🔥 Alta</option>
+          <option value="Media">⭐ Media</option>
+          <option value="Baja">🌱 Baja</option>
+        </select>
+        <input type="date" [(ngModel)]="nuevaTareaFecha" class="input-fecha-nino" />
+        <input type="time" [(ngModel)]="nuevaTareaHora" class="input-hora-nino" />
+        <button type="button" class="btn-guardar-tarea-nino" (click)="crearTareaPropia()">💾 Agregar</button>
+      </div>
+
+      <div class="lista-tareas-panel">
+        <div
+          *ngFor="let t of tareasOrdenadas"
+          class="fila-tarea"
+          [class.tarea-completada]="t.completada"
+          (click)="alternarTarea(t)">
+          <span class="check-tarea">{{ t.completada ? '✅' : '⬜' }}</span>
+          <span class="icono-tarea">{{ t.icono }}</span>
+          <div class="info-tarea">
+            <strong>{{ t.titulo }}</strong>
+            <small>{{ t.materia }} • 📅 {{ t.fechaProgramada }} {{ t.horaProgramada }}</small>
+          </div>
+          <span class="badge-importancia" [ngClass]="'imp-' + t.importancia.toLowerCase()">{{ t.importancia }}</span>
+          <span class="badge-puntos-tarea">+{{ t.puntos }} Pts</span>
+          <button
+            type="button"
+            *ngIf="t.esPersonalizada"
+            class="btn-eliminar-tarea"
+            (click)="eliminarTareaPropia(t.id, $event)"
+            title="Eliminar mi tarea">
+            🗑️
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: PERSONALIZAR AVATAR Y NOMBRE ==================== -->
+  <div *ngIf="modalPersonalizarAbierto" class="overlay-modal" (click)="modalPersonalizarAbierto = false">
+    <div class="ventana-modal" (click)="$event.stopPropagation()">
+      <div class="top-modal">
+        <h2>🎨 Personalizar Avatar y Nombre</h2>
+        <button type="button" class="btn-cerrar-x" (click)="modalPersonalizarAbierto = false">✕</button>
+      </div>
+
+      <label class="label-campo">Tu Nombre:</label>
+      <input
+        type="text"
+        [ngModel]="nombreUsuario"
+        (ngModelChange)="actualizarNombreUsuario($event)"
+        class="input-texto-modal"
+        placeholder="Escribe tu nombre" />
+
+      <label class="label-campo">Elige tu Avatar favorito:</label>
+      <div class="grid-avatares-11">
+        <div
+          *ngFor="let av of avataresDisponibles"
+          class="tarjeta-avatar-item"
+          [class.activo]="avatarSeleccionado === av.imagenUrl"
+          (click)="elegirAvatar(av.imagenUrl)">
+          <img
+            [src]="obtenerUrlPublic(av.imagenUrl)"
+            (error)="manejarErrorImagen($event, av.imagenUrl)"
+            [alt]="av.nombre" />
+          <span>{{ av.nombre }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: TIENDITA VIRTUAL Y VESTIDOR MÓVIL ==================== -->
+  <div *ngIf="modalTienditaAbierto" class="overlay-modal" (click)="modalTienditaAbierto = false">
+    <div class="ventana-modal modal-grande" (click)="$event.stopPropagation()">
+      <div class="top-modal">
+        <h2>🛍️ Tiendita (⭐ {{ puntos }} Pts)</h2>
+        <button type="button" class="btn-cerrar-x" (click)="modalTienditaAbierto = false">✕</button>
+      </div>
+
+      <div *ngIf="mensajeTienda" class="alerta-tienda">{{ mensajeTienda }}</div>
+
+      <!-- 1. VESTIDOR INTERACTIVO EN VIVO DENTRO DE LA TIENDA -->
+      <div class="vestidor-tienda-box">
+        <span class="badge-instruccion-vestidor">👆 Arrastra tus accesorios sobre tu personaje (se guarda solo)</span>
+
+        <div class="escenario-avatar escenario-en-tienda">
+          <img
+            [src]="obtenerUrlPublic(avatarSeleccionado)"
+            (error)="manejarErrorImagen($event, avatarSeleccionado)"
+            alt="Mi Avatar"
+            class="imagen-avatar-base" />
+
+          <div
+            *ngFor="let col of articulosColocados"
+            class="articulo-sobre-avatar"
+            (pointerdown)="iniciarArrastreTactil($event, col)"
+            (pointermove)="moverArrastreTactil($event)"
+            (pointerup)="soltarArrastreTactil($event)"
+            [style.left.%]="col.xPercent"
+            [style.top.%]="col.yPercent"
+            [style.width.px]="col.tamanoPx">
+            <img
+              [src]="obtenerUrlPublic(col.imagenUrl)"
+              (error)="manejarErrorImagen($event, col.imagenUrl)"
+              [alt]="col.nombre" />
+            <button
+              type="button"
+              class="btn-quitar-mini"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="quitarArticuloDelAvatar(col.id)">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. LO QUE YA HAS COMPRADO (MI CLÓSET EN LA TIENDA) -->
+        <div class="closet-en-tienda">
+          <strong>🎒 Ya comprados ({{ articulosDesbloqueados.length }}):</strong>
+          <span *ngIf="articulosDesbloqueados.length === 0" class="texto-vacio-closet">
+            Aún no compras accesorios. ¡Canjea tus puntos abajo!
+          </span>
+          <div class="fila-comprados-scroll" *ngIf="articulosDesbloqueados.length > 0">
+            <button
+              type="button"
+              *ngFor="let comp of articulosDesbloqueados"
+              class="chip-comprado-item"
+              (click)="colocarArticuloEnCentro(comp)">
+              <img [src]="obtenerUrlPublic(comp.imagenUrl)" (error)="manejarErrorImagen($event, comp.imagenUrl)" [alt]="comp.nombre" />
+              <span>Poner</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROTECTOR DE RACHA -->
+      <div class="banner-protector-tienda">
+        <div>
+          <strong>🛡️ Protector de Racha ({{ protectoresRacha }})</strong>
+          <p>Salva tu racha si un día faltas.</p>
+        </div>
+        <button type="button" class="btn-comprar-escudo" [disabled]="puntos < 1000" (click)="comprarProtectorRacha()">
+          🛡️ 1000 Pts
+        </button>
+      </div>
+
+      <!-- PESTAÑAS DE CATEGORÍAS -->
+      <div class="tabs-categorias-tienda">
+        <button type="button" [class.activa]="tabTiendaActiva === 'accesorio'" (click)="tabTiendaActiva = 'accesorio'">👑 Accesorios (20)</button>
+        <button type="button" [class.activa]="tabTiendaActiva === 'mascota'" (click)="tabTiendaActiva = 'mascota'">🐾 Mascotas (30)</button>
+        <button type="button" [class.activa]="tabTiendaActiva === 'premium'" (click)="tabTiendaActiva = 'premium'">💎 Premium (16)</button>
+      </div>
+
+      <!-- CUADRÍCULA DE PRODUCTOS ALINEADA A MÓVIL Y PC -->
+      <div class="grid-productos-tienda">
+        <div *ngFor="let art of articulosTiendaFiltrados" class="card-producto-tienda" [class.ya-es-mio]="art.comprado">
+          <span *ngIf="art.comprado" class="etiqueta-comprado-corner">✅ Tuyo</span>
+          <img
+            [src]="obtenerUrlPublic(art.imagenUrl)"
+            (error)="manejarErrorImagen($event, art.imagenUrl)"
+            [alt]="art.nombre" />
+          <h4>{{ art.nombre }}</h4>
+          <button
+            type="button"
+            class="btn-comprar-item"
+            [class.comprado]="art.comprado"
+            (click)="comprarArticulo(art)">
+            {{ art.comprado ? '👕 Poner' : '⭐ ' + art.precio + ' Pts' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: INSIGNIAS POR RACHA ==================== -->
+  <div *ngIf="modalInsigniasAbierto" class="overlay-modal" (click)="modalInsigniasAbierto = false">
+    <div class="ventana-modal" (click)="$event.stopPropagation()">
+      <div class="top-modal">
+        <h2>🏅 Insignias por Racha ({{ diasRacha }} día(s) actuales)</h2>
+        <button type="button" class="btn-cerrar-x" (click)="modalInsigniasAbierto = false">✕</button>
+      </div>
+
+      <div class="grid-insignias-racha">
+        <div
+          *ngFor="let ins of insigniasRacha"
+          class="card-insignia"
+          [class.desbloqueada]="estaInsigniaDesbloqueada(ins)">
+          <span class="icono-insignia">{{ ins.icono }}</span>
+          <h4>{{ ins.nombre }}</h4>
+          <p>{{ ins.descripcion }}</p>
+          <span class="meta-dias">
+            {{ estaInsigniaDesbloqueada(ins) ? '✅ Desbloqueada' : '🔒 ' + ins.diasRequeridos + ' días' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: TEMA Y CONFIGURACIÓN ==================== -->
+  <div *ngIf="modalConfigAbierto" class="overlay-modal" (click)="modalConfigAbierto = false">
+    <div class="ventana-modal" (click)="$event.stopPropagation()">
+      <div class="top-modal">
+        <h2>⚙️ Colores y Sonido</h2>
+        <button type="button" class="btn-cerrar-x" (click)="modalConfigAbierto = false">✕</button>
+      </div>
+
+      <div class="grid-temas-pastel">
+        <button type="button" class="btn-tema-rosa" (click)="cambiarTema('rosa')">🌸 Rosa Pastel</button>
+        <button type="button" class="btn-tema-cielo" (click)="cambiarTema('cielo')">☁️ Azul Cielo</button>
+        <button type="button" class="btn-tema-menta" (click)="cambiarTema('menta')">🌿 Verde Menta</button>
+        <button type="button" class="btn-tema-lavanda" (click)="cambiarTema('lavanda')">💜 Lavanda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: PADRES Y TUTORES ==================== -->
+  <div *ngIf="modalPadresAbierto" class="overlay-modal" (click)="modalPadresAbierto = false">
+    <div class="ventana-modal modal-grande" (click)="$event.stopPropagation()">
+      <div class="top-modal">
+        <h2>👨‍👩‍👧 Área para Padres y Tutores</h2>
+        <button type="button" class="btn-cerrar-x" (click)="modalPadresAbierto = false">✕</button>
+      </div>
+
+      <div *ngIf="!padresVerificado" class="verificacion-padres">
+        <p>Resuelve esta suma para entrar al control parental:</p>
+        <h3>¿Cuánto es {{ numA }} + {{ numB }}?</h3>
+        <input type="number" [(ngModel)]="respuestaVerificacionInput" class="input-texto-modal" />
+        <p *ngIf="errorVerificacion" class="error-texto">{{ errorVerificacion }}</p>
+        <button type="button" class="btn-verde-completo" (click)="verificarAccesoPadres()">🔓 Verificar y Entrar</button>
+      </div>
+
+      <div *ngIf="padresVerificado" class="panel-padres-contenido">
+        <h3>📊 Progreso de {{ nombreUsuario }}</h3>
+        <div class="resumen-padres-materias">
+          <div>🔢 Matemáticas: <strong>{{ porcentajesAlumno.matematicas }}%</strong></div>
+          <div>📚 Lectura: <strong>{{ porcentajesAlumno.lectura }}%</strong></div>
+          <div>🌱 Medio Ambiente: <strong>{{ porcentajesAlumno.ambiente }}%</strong></div>
+          <div>✏️ Escritura: <strong>{{ porcentajesAlumno.ortografia }}%</strong></div>
+        </div>
+
+        <button type="button" class="btn-verde-completo" (click)="modalPadresAbierto = false; navegarA('/progreso')">
+          📈 Abrir Reporte Detallado de Fortalezas y Áreas de Mejora →
+        </button>
+
+        <hr />
+        <label class="label-campo">⏱️ Límite diario de pantalla (minutos):</label>
+        <input type="number" [(ngModel)]="minutosLimitePantalla" min="5" max="180" class="input-texto-modal" />
+
+        <label class="label-campo">🎯 Meta familiar de la semana:</label>
+        <input type="text" [(ngModel)]="metaFamiliarSemana" class="input-texto-modal" />
+
+        <p *ngIf="mensajeGuardadoPadres" class="alerta-tienda">{{ mensajeGuardadoPadres }}</p>
+        <button type="button" class="btn-verde-completo" (click)="guardarAjustesPadres()">💾 Guardar Configuración en Firebase</button>
+
+        <hr />
+        <div class="cabecera-tips">
+          <h4>🎲 Actividades en Familia sin Pantallas</h4>
+          <button type="button" class="btn-utilidad" (click)="rotarTipsFamilia()">🔄 Ver otros 5 tips</button>
+        </div>
+        <div class="grid-tips-familia">
+          <div *ngFor="let tip of tipsVisibles" class="card-tip-familia">
+            <strong>{{ tip.emoji }} {{ tip.titulo }} ({{ tip.duracion }})</strong>
+            <p>{{ tip.descripcion }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANTALLA DE BLOQUEO CUANDO SE ACABA EL TIEMPO ==================== -->
+  <div *ngIf="pantallaBloqueadaPorTiempo" class="overlay-modal bloqueo-tiempo">
+    <div class="ventana-modal">
+      <h2>⏱️ ¡Tiempo de pantalla completado por hoy!</h2>
+      <p>Es momento de descansar la vista. Si un adulto desea dar tiempo extra, debe resolver:</p>
+      <h3>¿Cuánto es {{ numA }} + {{ numB }}?</h3>
+      <input type="number" [(ngModel)]="respuestaDesbloqueoTiempo" class="input-texto-modal" />
+      <p *ngIf="errorDesbloqueoTiempo" class="error-texto">{{ errorDesbloqueoTiempo }}</p>
+      <button type="button" class="btn-verde-completo" (click)="desbloquearTiempoExtra()">🔓 Ampliar Tiempo</button>
+    </div>
+  </div>
+</div>

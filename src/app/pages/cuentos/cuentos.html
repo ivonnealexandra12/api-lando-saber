@@ -1,0 +1,209 @@
+<div class="contenedor-biblioteca">
+  <!-- ==================== CABECERA MÁGICA DE LA BIBLIOTECA ==================== -->
+  <header class="header-biblioteca">
+    <div class="fila-superior-header">
+      <button class="btn-volver-panel" (click)="volverAlPanel()">
+        ← Volver al Panel
+      </button>
+
+      <div class="pills-estado-usuario">
+        <span class="pill-stat-biblio puntos">⭐ <strong>{{ puntos }} Pts</strong></span>
+        <span class="pill-stat-biblio racha">🔥 <strong>{{ diasRacha }} día(s)</strong></span>
+      </div>
+    </div>
+
+    <div class="cuerpo-header-biblio">
+      <div class="titulo-y-meta">
+        <span class="etiqueta-bienvenida">✨ Rincón Mágico de Lectura ✨</span>
+        <h1>📚 Biblioteca Educativa (40 Lecturas)</h1>
+        <p class="subtitulo-biblio">
+          Nivel Activo: <strong>{{ nivelSeleccionado }} años</strong> • {{ descripcionPalabrasNivel }}
+        </p>
+      </div>
+
+      <div class="selector-edad-card">
+        <label for="selectNivelEdad">🎂 Edad del lector:</label>
+        <select id="selectNivelEdad" [(ngModel)]="nivelSeleccionado" (change)="cambiarNivelEdad()">
+          <option value="6-7">6 a 7 años (~700 palabras)</option>
+          <option value="8-9">8 a 9 años (~1,700 palabras)</option>
+          <option value="10-12">10 a 12 años (~2,300 palabras)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VISTA 1: CATÁLOGO DE 40 LECTURAS ==================== -->
+  <ng-container *ngIf="!lecturaActiva">
+    <nav class="barra-filtros-categorias">
+      <button
+        class="btn-cat"
+        [class.activo]="categoriaActiva === 'Todas'"
+        (click)="seleccionarCategoria('Todas')">
+        🌈 Todas ({{ catalogoLecturas.length }})
+      </button>
+
+      <button
+        class="btn-cat cat-cuentos"
+        [class.activo]="categoriaActiva === 'Cuentos'"
+        (click)="seleccionarCategoria('Cuentos')">
+        🏰 Cuentos ({{ contarPorCategoria('Cuentos') }})
+      </button>
+
+      <button
+        class="btn-cat cat-fabulas"
+        [class.activo]="categoriaActiva === 'Fábulas'"
+        (click)="seleccionarCategoria('Fábulas')">
+        🦊 Fábulas ({{ contarPorCategoria('Fábulas') }})
+      </button>
+
+      <button
+        class="btn-cat cat-poemas"
+        [class.activo]="categoriaActiva === 'Poemas'"
+        (click)="seleccionarCategoria('Poemas')">
+        🎵 Poemas ({{ contarPorCategoria('Poemas') }})
+      </button>
+
+      <button
+        class="btn-cat cat-leyendas"
+        [class.activo]="categoriaActiva === 'Leyendas'"
+        [class.bloqueado]="!leyendasDesbloqueadas"
+        (click)="seleccionarCategoria('Leyendas')">
+        🐉 Leyendas ({{ contarPorCategoria('Leyendas') }})
+        <span *ngIf="!leyendasDesbloqueadas" class="nota-candado">🔒 3d o 1,000 Pts</span>
+      </button>
+    </nav>
+
+    <div *ngIf="mensajeBloqueoLeyendas" class="alerta-candado">
+      {{ mensajeBloqueoLeyendas }}
+    </div>
+
+    <section class="grid-tarjetas-lecturas">
+      <article
+        class="card-lectura"
+        *ngFor="let item of lecturasFiltradas"
+        [class.card-bloqueada]="item.categoria === 'Leyendas' && !leyendasDesbloqueadas"
+        (click)="abrirLectura(item)">
+        <div class="portada-lectura">
+          <img
+            [src]="item.imagenUrl"
+            (error)="manejarErrorImagen($event)"
+            [alt]="item.titulo" />
+
+          <span class="badge-categoria" [ngClass]="'tag-' + item.categoria.toLowerCase()">
+            {{ item.categoria }}
+          </span>
+
+          <span class="badge-palabras">
+            {{ item.categoria === 'Poemas' ? '🎵 ' + obtenerCantidadPalabras(item) + ' palabras' : '📖 ~' + obtenerCantidadPalabras(item) + ' palabras' }}
+          </span>
+        </div>
+
+        <div class="info-card-lectura">
+          <h3>{{ item.titulo }}</h3>
+          <p>{{ item.resumen }}</p>
+          <button class="btn-leer-historia">
+            {{ item.categoria === 'Leyendas' && !leyendasDesbloqueadas ? '🔒 Desbloquear con Racha' : '📖 Leer Historia' }}
+          </button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+
+  <!-- ==================== VISTA 2: LECTOR DE CUENTO Y QUIZ DE 5 PREGUNTAS ==================== -->
+  <section *ngIf="lecturaActiva" class="vista-lector">
+    <div class="barra-controles-lector">
+      <button class="btn-regresar-lista" (click)="cerrarLectura()">
+        ← Volver a la Biblioteca
+      </button>
+
+      <div class="herramientas-lectura">
+        <button class="btn-tool-lector" title="Reducir letra" (click)="cambiarTamanoFuente(-2)">A-</button>
+        <button class="btn-tool-lector" title="Aumentar letra" (click)="cambiarTamanoFuente(2)">A+</button>
+        <button
+          class="btn-tool-lector voz"
+          [class.activa]="leyendoEnVozAlta"
+          (click)="alternarLecturaVoz()">
+          {{ leyendoEnVozAlta ? '⏹️ Detener Voz' : '🔊 Escuchar Lectura' }}
+        </button>
+      </div>
+    </div>
+
+    <article class="hoja-lectura">
+      <div class="encabezado-hoja">
+        <div class="marco-ilustracion-lector">
+          <img
+            [src]="lecturaActiva.imagenUrl"
+            (error)="manejarErrorImagen($event)"
+            [alt]="lecturaActiva.titulo"
+            class="banner-ilustracion-lector" />
+        </div>
+
+        <div class="meta-hoja">
+          <span class="badge-categoria" [ngClass]="'tag-' + lecturaActiva.categoria.toLowerCase()">
+            {{ lecturaActiva.categoria }}
+          </span>
+          <span class="pill-conteo-real">
+            📝 Extensión: {{ conteoRealPalabrasActivas }} palabras ({{ nivelSeleccionado }} años)
+          </span>
+        </div>
+
+        <h2>{{ lecturaActiva.titulo }}</h2>
+      </div>
+
+      <div
+        class="cuerpo-texto-lectura"
+        [class.estilo-poema]="lecturaActiva.categoria === 'Poemas'"
+        [style.font-size.px]="tamanoFuentePx">
+        <p *ngFor="let parrafo of parrafosActivos" class="parrafo-lectura">
+          {{ parrafo }}
+        </p>
+      </div>
+
+      <div class="caja-moraleja">
+        <span class="icono-moraleja">💡</span>
+        <div>
+          <strong>Enseñanza de la lectura:</strong>
+          <p>{{ lecturaActiva.moraleja }}</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- Quiz de 5 Preguntas -->
+    <section class="caja-quiz-lectura">
+      <div class="cabecera-quiz">
+        <h3>🧠 Desafío de Comprensión Lectora</h3>
+        <span class="badge-premio-quiz">5 preguntas • +10 Pts por acierto (hasta +50 Pts)</span>
+      </div>
+
+      <div class="bloque-pregunta" *ngFor="let q of lecturaActiva.quiz; let i = index">
+        <p class="enunciado-q">
+          <span class="num-pregunta">{{ i + 1 }}</span> {{ q.pregunta }}
+        </p>
+        <div class="opciones-q">
+          <button
+            *ngFor="let op of q.opciones; let j = index"
+            class="btn-opcion-q"
+            [class.seleccionada]="respuestasUsuario[i] === j"
+            [class.correcta]="quizEnviado && q.correcta === j"
+            [class.incorrecta]="quizEnviado && respuestasUsuario[i] === j && q.correcta !== j"
+            (click)="seleccionarRespuesta(i, j)">
+            <span class="letra-opcion">{{ j === 0 ? 'A' : (j === 1 ? 'B' : 'C') }}</span>
+            <span>{{ op }}</span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        *ngIf="!quizEnviado"
+        class="btn-calificar-quiz"
+        [disabled]="(respuestasUsuario | keyvalue).length < lecturaActiva.quiz.length"
+        (click)="calificarQuiz()">
+        🌟 Comprobar Mis 5 Respuestas
+      </button>
+
+      <div *ngIf="quizEnviado" class="resultado-quiz">
+        🎉 ¡Obtuviste <strong>{{ aciertosQuiz }} de {{ lecturaActiva.quiz.length }}</strong> aciertos (+<strong>{{ aciertosQuiz * 10 }} Pts</strong> guardados en tu cuenta)!
+      </div>
+    </section>
+  </section>
+</div>

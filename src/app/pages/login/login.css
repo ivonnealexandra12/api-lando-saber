@@ -1,0 +1,234 @@
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Pantalla completa con gradiente pastel */
+.login-screen {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f4f7f6;
+  background: linear-gradient(135deg, #fce4ec 0%, #e8f5e9 50%, #e0f2fe 100%);
+  overflow: hidden;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Burbujas flotantes de fondo estilo Dribbble */
+.bg-shape {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: 0.6;
+  z-index: 1;
+}
+
+.shape-1 {
+  width: 300px;
+  height: 300px;
+  background: #ffb3c1;
+  top: -50px;
+  left: -50px;
+}
+
+.shape-2 {
+  width: 350px;
+  height: 350px;
+  background: #b9fbc0;
+  bottom: -80px;
+  right: -50px;
+}
+
+.shape-3 {
+  width: 250px;
+  height: 250px;
+  background: #ffcfd2;
+  top: 40%;
+  right: 15%;
+}
+
+/* Tarjeta Principal */
+.login-card-container {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 36px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(255, 143, 171, 0.15);
+  text-align: center;
+}
+
+/* Encabezado */
+.card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.logo-wrapper {
+  width: 110px;
+  height: 110px;
+  background: #ffffff;
+  border-radius: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 10px 25px rgba(255, 143, 171, 0.2);
+  margin-bottom: 16px;
+  border: 2px solid #ffe5ec;
+  padding: 8px;
+}
+
+.app-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.badge-tag {
+  background: #fff3b0;
+  color: #b45309;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #2b2d42;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  margin: 6px 0 0 0;
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+/* Formulario */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+
+.input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #374151;
+  margin-left: 4px;
+}
+
+.input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-icon {
+  position: absolute;
+  left: 16px;
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+
+.input-box input {
+  width: 100%;
+  padding: 14px 16px 14px 48px;
+  border: 2px solid #e5e7eb;
+  border-radius: 18px;
+  font-size: 0.95rem;
+  background: #ffffff;
+  outline: none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  color: #1f2937;
+}
+
+.input-box input:focus {
+  border-color: #ff8fab;
+  box-shadow: 0 0 0 4px rgba(255, 143, 171, 0.18);
+}
+
+/* Botón Principal */
+.btn-submit {
+  margin-top: 8px;
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ff8fab 0%, #ff477e 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(255, 71, 126, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px rgba(255, 71, 126, 0.4);
+}
+
+.btn-submit:disabled {
+  background: #d1d5db;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.error-badge {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Footer */
+.card-footer {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #f3f4f6;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.register-link {
+  color: #ff477e;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.register-link:hover {
+  text-decoration: underline;
+}

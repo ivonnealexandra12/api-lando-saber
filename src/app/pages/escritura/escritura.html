@@ -1,0 +1,165 @@
+<div class="contenedor-ortografia">
+  <header class="header-ortografia">
+    <div class="top-bar-ort">
+      <button class="btn-volver-ort" (click)="volverAlPanel()">← Volver al Panel</button>
+
+      <div class="badges-ort">
+        <span class="pill-ort progreso">🏆 {{ juegosCompletados.size }} / 15 Juegos</span>
+        <span class="pill-ort puntos">⭐ <strong>{{ puntos }} Pts</strong></span>
+      </div>
+    </div>
+
+    <h1>✏️ Taller Interactivo de Ortografía y Gramática</h1>
+    <p>
+      Explora los <strong>15 juegos temáticos</strong> (15 incisos cada uno) con retos de <strong>seleccionar</strong>, <strong>completar</strong> y <strong>escribir la palabra</strong>.
+    </p>
+
+    <div *ngIf="!juegoActivo" class="filtros-ortografia">
+      <button
+        *ngFor="let cat of ['Todos', 'Uso de Letras', 'Acentuación', 'Puntuación', 'Gramática']"
+        [class.activo]="filtroCategoria === cat"
+        (click)="filtroCategoria = $any(cat)">
+        {{ cat }}
+      </button>
+    </div>
+  </header>
+
+  <section *ngIf="!juegoActivo" class="grid-juegos-ort">
+    <article
+      *ngFor="let juego of juegosFiltrados"
+      class="card-juego-ort"
+      [ngClass]="juego.color"
+      [class.dominado]="juegosCompletados.has(juego.id)"
+      (click)="abrirJuego(juego)">
+      <div class="top-card-ort">
+        <span class="badge-num-juego">Juego #{{ juego.numero }}</span>
+        <span class="badge-cat-juego">{{ juego.categoria }}</span>
+      </div>
+
+      <div class="icono-juego-ort">{{ juego.icono }}</div>
+      <h3>{{ juego.titulo }}</h3>
+      <p>{{ juego.descripcion }}</p>
+
+      <div class="pie-card-ort">
+        <span class="tag-incisos">📝 15 incisos variados</span>
+        <span *ngIf="juegosCompletados.has(juego.id)" class="tag-completado">✅ Completado</span>
+      </div>
+
+      <button class="btn-jugar-ort" [ngClass]="juego.color">
+        {{ juegosCompletados.has(juego.id) ? '🔄 Jugar de Nuevo' : '🚀 ¡Comenzar Juego!' }}
+      </button>
+    </article>
+  </section>
+
+  <section *ngIf="juegoActivo" class="arena-juego-ort">
+    <div class="top-arena-ort">
+      <button class="btn-salir-juego" (click)="cerrarJuego()">← Volver a los 15 Juegos</button>
+      <span class="badge-tema-activo" [ngClass]="juegoActivo.color">
+        {{ juegoActivo.icono }} Juego #{{ juegoActivo.numero }}: {{ juegoActivo.titulo }}
+      </span>
+    </div>
+
+    <div *ngIf="!juegoTerminado" class="caja-inciso-ort">
+      <div class="barra-info-inciso">
+        <span class="pill-inciso-num">
+          Inciso <strong>{{ indiceInciso + 1 }} / {{ juegoActivo.incisos.length }}</strong>
+        </span>
+        <span class="pill-dinamica">
+          {{
+            juegoActivo.incisos[indiceInciso].tipo === 'seleccionar' ? '🎯 Modo: Seleccionar' :
+            juegoActivo.incisos[indiceInciso].tipo === 'completar' ? '🧩 Modo: Completar' :
+            '⌨️ Modo: Escribir Palabra'
+          }}
+        </span>
+        <span class="pill-aciertos-ort">⭐ {{ aciertosJuego }} aciertos</span>
+      </div>
+
+      <div class="barra-progreso-ort">
+        <div
+          class="relleno-progreso-ort"
+          [style.width.%]="((indiceInciso + 1) / juegoActivo.incisos.length) * 100">
+        </div>
+      </div>
+
+      <ng-container *ngIf="juegoActivo.incisos[indiceInciso] as inc">
+        <h2 class="consigna-ort">{{ inc.consigna }}</h2>
+
+        <div *ngIf="inc.oracionIncompleta" class="caja-oracion-completar">
+          "{{ inc.oracionIncompleta }}"
+        </div>
+
+        <div *ngIf="inc.tipo !== 'escribir'" class="grid-opciones-ort">
+          <button
+            *ngFor="let op of inc.opciones; let i = index"
+            class="btn-opcion-ort"
+            [disabled]="estadoInciso !== null"
+            [class.correcta]="estadoInciso !== null && op === inc.respuestaCorrecta"
+            [class.incorrecta]="opcionElegida === op && op !== inc.respuestaCorrecta"
+            (click)="seleccionarOpcion(op)">
+            <span class="letra-opcion">{{ ['A', 'B', 'C'][i] }}</span>
+            <span>{{ op }}</span>
+          </button>
+        </div>
+
+        <div *ngIf="inc.tipo === 'escribir'" class="zona-escribir-ort">
+          <p *ngIf="inc.pista" class="pista-ort">💡 <strong>Pista:</strong> {{ inc.pista }}</p>
+
+          <div class="fila-input-ort">
+            <input
+              type="text"
+              [(ngModel)]="respuestaEscrita"
+              [disabled]="estadoInciso !== null"
+              placeholder="Escribe tu respuesta aquí..."
+              class="input-palabra-ort"
+              (keyup.enter)="comprobarEscritura()" />
+
+            <button
+              class="btn-comprobar-ort"
+              [disabled]="estadoInciso !== null || !respuestaEscrita.trim()"
+              (click)="comprobarEscritura()">
+              Comprobar ✨
+            </button>
+          </div>
+        </div>
+
+        <div
+          *ngIf="estadoInciso !== null"
+          class="alerta-ort"
+          [class.ok]="estadoInciso === 'correcto'"
+          [class.error]="estadoInciso === 'incorrecto'">
+          <div class="titulo-alerta-ort">
+            {{
+              estadoInciso === 'correcto'
+                ? '🎉 ¡Excelente! +10 Pts'
+                : '💡 La respuesta correcta es: ' + inc.respuestaCorrecta
+            }}
+          </div>
+          <p>{{ inc.explicacion }}</p>
+
+          <button class="btn-siguiente-ort" (click)="siguienteInciso()">
+            {{ indiceInciso + 1 < juegoActivo.incisos.length ? 'Siguiente Inciso →' : 'Ver Resultado Final 🏆' }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+
+    <div *ngIf="juegoTerminado" class="resultado-final-ort">
+      <div class="trofeo-ort">{{ aciertosJuego >= 12 ? '🏆' : '🌟' }}</div>
+      <h2>{{ aciertosJuego >= 12 ? '¡Juego Dominado!' : '¡Gran Práctica!' }}</h2>
+      <p class="sub-res-ort">{{ juegoActivo.titulo }}</p>
+
+      <div class="puntaje-caja-ort">
+        Lograste <strong>{{ aciertosJuego }} / 15</strong> incisos correctos
+      </div>
+
+      <p *ngIf="aciertosJuego >= 12" class="bono-ort">
+        ⭐ ¡Bono especial de <strong>+30 Pts</strong> por superar 12 aciertos!
+      </p>
+
+      <div class="botones-fin-ort">
+        <button class="btn-reintentar-ort" (click)="abrirJuego(juegoActivo)">🔄 Repetir los 15 Incisos</button>
+        <button class="btn-otro-juego-ort" (click)="cerrarJuego()">📚 Elegir otro de los 15 Juegos</button>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,598 @@
+.contenedor-ambiente {
+  min-height: 100vh;
+  padding: 20px;
+  font-family: 'Fredoka', sans-serif;
+  color: #1e293b;
+  background-color: #f0fdf4;
+  background-image:
+    radial-gradient(rgba(34, 197, 94, 0.16) 4px, transparent 4px),
+    radial-gradient(rgba(250, 204, 21, 0.16) 4px, transparent 4px),
+    linear-gradient(135deg, #dcfce7 0%, #e0f2fe 55%, #fef9c3 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+  background-position: 0 0, 24px 24px, 0 0;
+  box-sizing: border-box;
+}
+
+/* ==================== HEADER ==================== */
+.header-ambiente {
+  max-width: 1200px;
+  margin: 0 auto 24px;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+  border: 3.5px solid #4ade80;
+  border-radius: 28px;
+  padding: 20px 24px;
+  box-shadow: 0 9px 0 #4ade80;
+}
+
+.fila-superior-eco {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.btn-volver-eco {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border: none;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #14532d;
+  transition: transform 0.12s ease;
+}
+
+.btn-volver-eco:hover {
+  transform: translateY(-2px);
+}
+
+.marcadores-eco {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pill-eco {
+  padding: 8px 14px;
+  border-radius: 15px;
+  font-size: 0.92rem;
+}
+
+.pill-eco.puntos { background: #fef08a; border: 2px solid #facc15; color: #854d0e; }
+.pill-eco.sesion { background: #dcfce7; border: 2px solid #4ade80; color: #14532d; }
+.pill-eco.racha { background: #ffedd5; border: 2px solid #fb923c; color: #9a3412; }
+
+.etiqueta-guardian {
+  display: inline-block;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1.5px solid #86efac;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  margin-bottom: 6px;
+}
+
+.banner-titulo-eco h1 {
+  margin: 0 0 6px;
+  font-size: 1.9rem;
+  color: #15803d;
+}
+
+.banner-titulo-eco p {
+  margin: 0 0 16px;
+  color: #475569;
+}
+
+/* PESTAÑAS COMPACTAS EN FILA */
+.barra-tabs-eco {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.tab-eco {
+  width: auto;
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: 2px solid #bbf7d0;
+  background: #ffffff;
+  color: #166534;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.tab-eco:hover {
+  transform: translateY(-2px);
+  border-color: #4ade80;
+}
+
+.tab-eco.activa {
+  background: linear-gradient(135deg, #16a34a, #10b981);
+  color: #ffffff;
+  border-color: #15803d;
+  box-shadow: 0 4px 0 #14532d;
+}
+
+/* ==================== MANUALIDADES (GRID 3 COLUMNAS) ==================== */
+.seccion-manualidades {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.grid-manualidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 22px;
+}
+
+.card-manualidad {
+  background: #ffffff;
+  border: 3px solid #86efac;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 8px 0 #86efac;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.card-manualidad:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 0 #4ade80;
+}
+
+.marco-imagen-eco {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  background: linear-gradient(135deg, #ecfdf5, #fef9c3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 2px solid #dcfce7;
+}
+
+.marco-imagen-eco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.emoji-fallback-eco {
+  display: none;
+  font-size: 4.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-tiempo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid #4ade80;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #14532d;
+}
+
+.badge-hecha {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #16a34a;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cuerpo-manualidad {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.chip-dificultad {
+  align-self: flex-start;
+  background: #fef9c3;
+  color: #854d0e;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cuerpo-manualidad h2 {
+  margin: 0;
+  font-size: 1.38rem;
+  color: #14532d;
+}
+
+.impacto-texto {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.preview-materiales {
+  background: #f0fdf4;
+  border: 1.5px solid #dcfce7;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+}
+
+.preview-materiales ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #475569;
+}
+
+.btn-ver-pasos {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px;
+  border-radius: 15px;
+  border: none;
+  background: linear-gradient(90deg, #16a34a, #0d9488);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.98rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #115e59;
+}
+
+/* ==================== ARENA DE JUEGOS ==================== */
+.arena-juego-eco {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 3.5px solid #4ade80;
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 10px 0 #86efac;
+}
+
+.cabecera-arena {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cabecera-arena h2 { margin: 0 0 4px; color: #15803d; }
+.cabecera-arena p { margin: 0; color: #475569; }
+
+.contador-progreso-eco {
+  background: #fef08a;
+  border: 2px solid #facc15;
+  color: #854d0e;
+  padding: 7px 14px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.tarjeta-objeto-bosque,
+.tarjeta-habito-eco {
+  text-align: center;
+  background: #f8fafc;
+  border: 2.5px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 22px;
+}
+
+.marco-residuo,
+.marco-habito {
+  width: 190px;
+  height: 190px;
+  margin: 0 auto 14px;
+  background: #ffffff;
+  border: 3px solid #bbf7d0;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.12);
+}
+
+.marco-residuo img,
+.marco-habito img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.emoji-fallback-grande {
+  display: none;
+  font-size: 5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.tarjeta-objeto-bosque h3,
+.tarjeta-habito-eco h3 {
+  margin: 0 0 6px;
+  font-size: 1.55rem;
+  color: #0f172a;
+}
+
+.instruccion-bote,
+.desc-habito {
+  margin: 0 0 18px;
+  color: #475569;
+  font-size: 1rem;
+}
+
+.grid-contenedores-reciclaje {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.bote-eco {
+  border: none;
+  border-radius: 20px;
+  padding: 18px 14px;
+  color: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.14s ease;
+}
+
+.bote-eco:hover { transform: translateY(-4px); }
+.bote-eco .icono-bote { font-size: 2.3rem; }
+.bote-eco strong { font-size: 1.1rem; }
+.bote-eco small { opacity: 0.92; font-size: 0.82rem; }
+
+.bote-eco.organico { background: linear-gradient(135deg, #16a34a, #15803d); box-shadow: 0 6px 0 #14532d; }
+.bote-eco.reciclable { background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 6px 0 #0c4a6e; }
+.bote-eco.peligroso { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 6px 0 #7f1d1d; }
+
+.botones-habito-decision {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.btn-decision {
+  flex: 1;
+  min-width: 220px;
+  max-width: 300px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.08rem;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.btn-decision:hover { transform: scale(1.03); }
+.btn-decision.bueno { background: linear-gradient(135deg, #16a34a, #10b981); box-shadow: 0 6px 0 #14532d; }
+.btn-decision.malo { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 0 #7f1d1d; }
+
+.barra-progreso-retos {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.relleno-progreso-retos {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #38bdf8);
+  transition: width 0.3s ease;
+}
+
+.caja-pregunta-eco h3 {
+  font-size: 1.35rem;
+  margin: 0 0 12px;
+  color: #0f172a;
+}
+
+.btn-pista-eco {
+  background: #fef9c3;
+  border: 2px solid #facc15;
+  color: #854d0e;
+  padding: 7px 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.texto-pista-eco {
+  background: #fefce8;
+  border-left: 4px solid #eab308;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin: 0 0 14px;
+  color: #713f12;
+  font-weight: 600;
+}
+
+.lista-opciones-eco {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.btn-opcion-eco {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2.5px solid #cbd5e1;
+  background: #f8fafc;
+  text-align: left;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.02rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-opcion-eco:hover {
+  transform: translateX(4px);
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.btn-opcion-eco.correcta {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+
+.letra-opcion {
+  background: #16a34a;
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.banner-feedback-eco {
+  margin-top: 16px;
+  padding: 13px 16px;
+  border-radius: 15px;
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-align: center;
+}
+
+.banner-feedback-eco.ok { background: #dcfce7; color: #14532d; border: 2px solid #22c55e; }
+.banner-feedback-eco.error { background: #fee2e2; color: #7f1d1d; border: 2px solid #ef4444; }
+
+/* ==================== MODAL MANUALIDAD ==================== */
+.overlay-modal-eco {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal-manualidad-caja {
+  background: #ffffff;
+  border: 3.5px solid #4ade80;
+  border-radius: 28px;
+  padding: 22px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+.cabecera-modal-eco {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.cabecera-modal-eco h3 { margin: 0; color: #14532d; font-size: 1.4rem; }
+
+.btn-cerrar-eco {
+  background: #f1f5f9;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.marco-imagen-modal-eco {
+  height: 210px;
+  background: #f0fdf4;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.marco-imagen-modal-eco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.impacto-modal {
+  background: #dcfce7;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #14532d;
+  font-size: 0.92rem;
+}
+
+.lista-pasos-eco {
+  padding-left: 20px;
+  line-height: 1.65;
+  color: #334155;
+  margin-bottom: 18px;
+}
+
+.btn-completar-manualidad {
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(90deg, #16a34a, #10b981);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.02rem;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .contenedor-ambiente { padding: 12px; }
+  .grid-manualidades { grid-template-columns: 1fr; }
+  .grid-contenedores-reciclaje { grid-template-columns: 1fr; }
+}

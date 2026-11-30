@@ -1,1 +1,36 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap');
+:root {
+  --rosa-pastel: #ffe5ec;
+  --rosa-fuerte: #ff8fab;
+  --amarillo-pastel: #fff9c4;
+  --menta-pastel: #e8f5e9;
+  --lavanda-pastel: #f3e5f5;
+  --texto-oscuro: #2b2d42;
+  --blanco: #ffffff;
+  --sombra: 0 10px 25px rgba(0, 0, 0, 0.05);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Fredoka', 'Quicksand', 'Segoe UI', sans-serif;
+  background: #fff0f5;
+  color: var(--texto-oscuro);
+  min-height: 100vh;
+}
+
+/* Scrollbar estilizado */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--rosa-pastel);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rosa-fuerte);
+  border-radius: 10px;
+}

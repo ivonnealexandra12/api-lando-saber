@@ -1,0 +1,236 @@
+<div class="mate-contenedor">
+  <section class="card-header-mate">
+    <button class="btn-volver" (click)="volverAlPanel()">← Volver al Panel</button>
+
+    <h1>📐 Módulo de Matemáticas</h1>
+    <p class="subtitulo">
+      Videos explicativos, ejercicios prácticos y juego interactivo de Tablas del 2 al 10
+    </p>
+
+    <div class="pill-puntos">⭐ {{ puntos }} Pts</div>
+
+    <hr class="divisor-punteado" />
+
+    <div class="tabs-principales-mate">
+      <button
+        [class.activo]="vistaActiva === 'clases'"
+        (click)="vistaActiva = 'clases'; jugandoTablas = false">
+        🎬 Clases en Video y Prácticas
+      </button>
+
+      <button
+        [class.activo]="vistaActiva === 'tablas'"
+        (click)="vistaActiva = 'tablas'; temaSeleccionado = null">
+        🎮 Juego Interactivo: Tablas del 2 al 10
+      </button>
+    </div>
+  </section>
+
+  <!-- VISTA 1: CLASES EN VIDEO Y PRÁCTICAS -->
+  <ng-container *ngIf="vistaActiva === 'clases'">
+    <div class="banner-nivel-mate">
+      <h3>
+        Nivel Activo:
+        <span class="texto-azul">
+          {{ grupoEdadActivo === '6-7' ? '6 a 7 años' : grupoEdadActivo === '8-9' ? '8 a 9 años' : '10 a 12 años' }}
+          ({{ edadNino }} años)
+        </span>
+      </h3>
+      <p>Estudia los 6 temas del banco y resuelve los 15 ejercicios sin pistas para ganar +10 Pts por acierto.</p>
+
+      <div class="selector-grupos-edad">
+        <button [class.activo]="grupoEdadActivo === '6-7'" (click)="cambiarGrupoEdad('6-7')">6 a 7 años</button>
+        <button [class.activo]="grupoEdadActivo === '8-9'" (click)="cambiarGrupoEdad('8-9')">8 a 9 años</button>
+        <button [class.activo]="grupoEdadActivo === '10-12'" (click)="cambiarGrupoEdad('10-12')">10 a 12 años</button>
+      </div>
+    </div>
+
+    <div *ngIf="!temaSeleccionado" class="lista-temas-mate">
+      <div class="card-tema-mate" *ngFor="let tema of temasFiltradosPorEdad">
+        <h3>{{ tema.titulo }}</h3>
+
+        <div class="contenedor-videos">
+          <div class="video-responsive" *ngFor="let url of tema.videosEmbed">
+            <iframe
+              [src]="getUrlSegura(url)"
+              title="Video educativo"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </div>
+
+        <button class="btn-abrir-tema" (click)="abrirTema(tema)">
+          📖 Leer Explicación (500 palabras) y Practicar (15 Retos)
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="temaSeleccionado" class="card-detalle-tema">
+      <button class="btn-volver-secundario" (click)="temaSeleccionado = null">← Volver a los 6 temas</button>
+      <h2>{{ temaSeleccionado.titulo }}</h2>
+
+      <div class="caja-explicacion-500">
+        <h4>📚 Explicación Detallada del Tema</h4>
+        <p class="texto-explicacion" [class.expandido]="mostrarExplicacionCompleta">
+          {{ temaSeleccionado.explicacion500Palabras }}
+        </p>
+        <button class="btn-leer-mas" (click)="mostrarExplicacionCompleta = !mostrarExplicacionCompleta">
+          {{ mostrarExplicacionCompleta ? 'Ver menos ▲' : 'Leer explicación completa (500 palabras) ▼' }}
+        </button>
+      </div>
+
+      <div class="caja-practica-tema">
+        <div class="pill-progreso">Ejercicio {{ indiceEjercicioTema + 1 }} / 15</div>
+        <p class="pregunta-tema">{{ temaSeleccionado.ejercicios[indiceEjercicioTema].pregunta }}</p>
+
+        <div class="fila-input-comprobar">
+          <input
+            type="number"
+            [(ngModel)]="respuestaEjercicioInput"
+            placeholder="?"
+            class="input-resultado-tabla"
+            (keyup.enter)="comprobarEjercicioTema()" />
+          <button class="btn-comprobar-azul" (click)="comprobarEjercicioTema()">Comprobar ✨</button>
+        </div>
+
+        <div
+          *ngIf="mensajeFeedbackTema"
+          class="alerta-feedback"
+          [class.exito]="esCorrectoTema"
+          [class.error]="esCorrectoTema === false">
+          {{ mensajeFeedbackTema }}
+        </div>
+
+        <button
+          *ngIf="esCorrectoTema !== null"
+          class="btn-siguiente-reto"
+          (click)="siguienteEjercicioTema()">
+          Siguiente Ejercicio →
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- VISTA 2: ENTRENADOR INTERACTIVO DE TABLAS -->
+  <ng-container *ngIf="vistaActiva === 'tablas'">
+    <section *ngIf="!jugandoTablas" class="card-entrenador-tablas">
+      <h2>🎯 Entrenador Interactivo de Tablas (2 al 10)</h2>
+      <p class="desc-entrenador">
+        Elige una tabla para practicar o acepta el <strong>Desafío Mezclado</strong>. ¡Obtén 8/10 aciertos para ganar la estrella de dominio!
+      </p>
+
+      <div class="badge-dominadas">
+        🏆 Tablas Dominadas: {{ tablasDominadas.length }} / 9
+      </div>
+
+      <div class="grid-tablas">
+        <button
+          *ngFor="let num of tablasDisponibles"
+          class="btn-tabla-card"
+          [class.seleccionada]="tablaElegida === num"
+          [class.dominada]="esTablaDominada(num)"
+          (click)="seleccionarTabla(num)">
+          <span>Tabla del {{ num }}</span>
+          <span class="tag-dominada" *ngIf="esTablaDominada(num)">⭐ Dominada</span>
+        </button>
+
+        <button
+          class="btn-tabla-card reto-supremo"
+          [class.seleccionada]="tablaElegida === 'todas'"
+          (click)="seleccionarTabla('todas')">
+          <span>🔥 Todas (2 al 10)</span>
+          <span class="tag-supremo">Reto Supremo</span>
+        </button>
+      </div>
+
+      <div class="caja-modo-respuesta">
+        <p><strong>Modo de respuesta:</strong></p>
+        <button
+          class="btn-modo"
+          [class.activo]="modoRespuesta === 'botones'"
+          (click)="modoRespuesta = 'botones'">
+          🎯 Botones Rápidos
+        </button>
+        <button
+          class="btn-modo"
+          [class.activo]="modoRespuesta === 'escribir'"
+          (click)="modoRespuesta = 'escribir'">
+          ⌨️ Escribir Resultado
+        </button>
+      </div>
+
+      <button class="btn-repasar-tabla" (click)="mostrandoRepasoTabla = !mostrandoRepasoTabla">
+        👀 Repasar {{ tablaElegida === 'todas' ? 'Tabla del 2' : 'Tabla del ' + tablaElegida }} antes de jugar
+      </button>
+
+      <div *ngIf="mostrandoRepasoTabla" class="tabla-repaso-box">
+        <div class="fila-repaso" *ngFor="let fila of filasRepasoTablaActual">
+          {{ fila.a }} × {{ fila.b }} = <strong>{{ fila.res }}</strong>
+        </div>
+      </div>
+
+      <button class="btn-comenzar-partida" (click)="comenzarPartidaTablas()">
+        🚀 ¡Comenzar Partida (10 Retos)!
+      </button>
+    </section>
+
+    <section *ngIf="jugandoTablas" class="card-juego-tablas">
+      <button class="btn-cambiar-tabla" (click)="jugandoTablas = false">← Cambiar Tabla</button>
+
+      <ng-container *ngIf="!partidaTablasTerminada">
+        <div class="pill-pregunta">Pregunta {{ indiceRetoTabla + 1 }} / 10</div>
+
+        <div class="caja-operacion-tabla">
+          <span class="badge-tabla-actual">Tabla del {{ retosTablas[indiceRetoTabla].tabla }}</span>
+          <div class="operacion-gigante">
+            {{ retosTablas[indiceRetoTabla].tabla }} × {{ retosTablas[indiceRetoTabla].multiplicador }} = <span class="signo-interrogacion">?</span>
+          </div>
+        </div>
+
+        <div *ngIf="modoRespuesta === 'botones'" class="grid-opciones-rapidas">
+          <button
+            *ngFor="let op of retosTablas[indiceRetoTabla].opciones"
+            class="btn-opcion-numero"
+            [disabled]="estadoRespuestaTabla !== null"
+            (click)="comprobarRespuestaTabla(op)">
+            {{ op }}
+          </button>
+        </div>
+
+        <div *ngIf="modoRespuesta === 'escribir'" class="zona-escribir-resultado">
+          <input
+            type="number"
+            [(ngModel)]="respuestaTablaInput"
+            placeholder="?"
+            class="input-resultado-tabla"
+            (keyup.enter)="comprobarRespuestaTabla()" />
+          <button
+            type="button"
+            class="btn-comprobar-azul"
+            (click)="comprobarRespuestaTabla()">
+            Comprobar ✨
+          </button>
+        </div>
+
+        <div
+          *ngIf="feedbackTabla"
+          class="alerta-feedback"
+          [class.exito]="estadoRespuestaTabla === 'correcto'"
+          [class.error]="estadoRespuestaTabla === 'incorrecto'">
+          {{ feedbackTabla }}
+        </div>
+      </ng-container>
+
+      <div *ngIf="partidaTablasTerminada" class="resultado-final-tablas">
+        <h3>🎉 ¡Partida Completada!</h3>
+        <p class="puntaje-final">Obtuviste <strong>{{ aciertosPartidaTablas }} / 10</strong> aciertos</p>
+        <p *ngIf="aciertosPartidaTablas >= 8" class="mensaje-estrella">
+          ⭐ ¡Felicidades! Has dominado esta tabla y ganado +{{ aciertosPartidaTablas * 10 }} Pts.
+        </p>
+        <button class="btn-comenzar-partida" (click)="comenzarPartidaTablas()">🔄 Jugar de Nuevo</button>
+      </div>
+    </section>
+  </ng-container>
+</div>
