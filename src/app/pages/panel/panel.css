@@ -1,15 +1,19 @@
-/* ==================== VARIABLES DE TEMA EN TONOS PASTEL ==================== */
+/* ==================== VARIABLES DE TEMA EN TONOS PASTEL DIFUMINADOS ==================== */
 .contenedor-panel {
   /* Tema Menta Pastel (por defecto) */
-  --bg-gradiente: linear-gradient(to top, #d1fae5 0%, #ecfdf5 52%, #fefce8 100%);
-  --color-primario: #86efac;
-  --color-primario-oscuro: #6ee7b7;
-  --color-texto-primario: #14532d;
-  --color-borde: #a7f3d0;
-  --color-sombra: #d1fae5;
-  --color-sombra-oscura: #6ee7b7;
-  --color-suave: #f0fdf4;
-  --color-acento: #fcd34d;
+  --bg-gradiente:
+    radial-gradient(circle at 12% 18%, rgba(110, 231, 183, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 88% 22%, rgba(253, 224, 71, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(52, 211, 153, 0.42) 0%, transparent 55%),
+    linear-gradient(160deg, #ecfdf5 0%, #d1fae5 50%, #fef9c3 100%);
+  --color-primario: #6ee7b7;
+  --color-primario-oscuro: #34d399;
+  --color-texto-primario: #064e3b;
+  --color-borde: #6ee7b7;
+  --color-sombra: #bbf7d0;
+  --color-sombra-oscura: #10b981;
+  --color-suave: #ecfdf5;
+  --color-acento: #fbbf24;
 
   min-height: 100vh;
   width: 100%;
@@ -17,69 +21,86 @@
   overflow-x: hidden;
   padding: 20px;
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 325px minmax(0, 1fr);
   gap: 22px;
   font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   box-sizing: border-box;
   background: var(--bg-gradiente);
-  transition: all 0.35s ease;
+  transition: background 0.4s ease;
 }
 
-/* 🌸 TEMA ROSA PASTEL */
+/* TEMA ROSA PASTEL DIFUMINADO */
 .contenedor-panel.tema-rosa {
-  --bg-gradiente: linear-gradient(to top, #fce7f3 0%, #fdf2f8 52%, #fff5f7 100%);
-  --color-primario: #fbcfe8;
-  --color-primario-oscuro: #f9a8d4;
+  --bg-gradiente:
+    radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.45) 0%, transparent 46%),
+    radial-gradient(circle at 85% 25%, rgba(253, 186, 116, 0.4) 0%, transparent 48%),
+    radial-gradient(circle at 45% 90%, rgba(249, 168, 212, 0.55) 0%, transparent 55%),
+    linear-gradient(160deg, #fff1f2 0%, #fce7f3 50%, #ffe4e6 100%);
+  --color-primario: #f9a8d4;
+  --color-primario-oscuro: #f472b6;
   --color-texto-primario: #831843;
-  --color-borde: #f9a8d4;
-  --color-sombra: #fce7f3;
-  --color-sombra-oscura: #f472b6;
+  --color-borde: #f472b6;
+  --color-sombra: #fbcfe8;
+  --color-sombra-oscura: #db2777;
   --color-suave: #fdf2f8;
-  --color-acento: #f9a8d4;
+  --color-acento: #fb7185;
 }
 
-/* ☁️ TEMA AZUL CIELO PASTEL */
+/* TEMA AZUL CIELO PASTEL DIFUMINADO */
 .contenedor-panel.tema-cielo {
-  --bg-gradiente: linear-gradient(to top, #e0f2fe 0%, #f0f9ff 52%, #f8fafc 100%);
-  --color-primario: #bae6fd;
-  --color-primario-oscuro: #7dd3fc;
+  --bg-gradiente:
+    radial-gradient(circle at 14% 20%, rgba(56, 189, 248, 0.48) 0%, transparent 46%),
+    radial-gradient(circle at 86% 18%, rgba(165, 243, 252, 0.6) 0%, transparent 48%),
+    radial-gradient(circle at 52% 88%, rgba(125, 211, 252, 0.5) 0%, transparent 55%),
+    linear-gradient(160deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+  --color-primario: #7dd3fc;
+  --color-primario-oscuro: #38bdf8;
   --color-texto-primario: #0c4a6e;
-  --color-borde: #bae6fd;
-  --color-sombra: #e0f2fe;
-  --color-sombra-oscura: #7dd3fc;
+  --color-borde: #38bdf8;
+  --color-sombra: #bae6fd;
+  --color-sombra-oscura: #0284c7;
   --color-suave: #f0f9ff;
-  --color-acento: #7dd3fc;
+  --color-acento: #38bdf8;
 }
 
-/* 🌿 TEMA VERDE MENTA PASTEL */
+/* TEMA VERDE MENTA PASTEL DIFUMINADO */
 .contenedor-panel.tema-menta {
-  --bg-gradiente: linear-gradient(to top, #d1fae5 0%, #ecfdf5 52%, #fefce8 100%);
-  --color-primario: #86efac;
-  --color-primario-oscuro: #6ee7b7;
-  --color-texto-primario: #14532d;
-  --color-borde: #a7f3d0;
-  --color-sombra: #d1fae5;
-  --color-sombra-oscura: #6ee7b7;
-  --color-suave: #f0fdf4;
-  --color-acento: #fcd34d;
+  --bg-gradiente:
+    radial-gradient(circle at 12% 18%, rgba(110, 231, 183, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 88% 22%, rgba(253, 224, 71, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(52, 211, 153, 0.42) 0%, transparent 55%),
+    linear-gradient(160deg, #ecfdf5 0%, #d1fae5 50%, #fef9c3 100%);
+  --color-primario: #6ee7b7;
+  --color-primario-oscuro: #34d399;
+  --color-texto-primario: #064e3b;
+  --color-borde: #6ee7b7;
+  --color-sombra: #bbf7d0;
+  --color-sombra-oscura: #10b981;
+  --color-suave: #ecfdf5;
+  --color-acento: #fbbf24;
 }
 
-/* 💜 TEMA LAVANDA PASTEL */
+/* TEMA LAVANDA PASTEL DIFUMINADO */
 .contenedor-panel.tema-lavanda {
-  --bg-gradiente: linear-gradient(to top, #ede9fe 0%, #f5f3ff 52%, #faf5ff 100%);
-  --color-primario: #ddd6fe;
-  --color-primario-oscuro: #c4b5fd;
+  --bg-gradiente:
+    radial-gradient(circle at 16% 16%, rgba(192, 132, 252, 0.45) 0%, transparent 46%),
+    radial-gradient(circle at 84% 24%, rgba(244, 114, 182, 0.35) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(167, 139, 250, 0.5) 0%, transparent 55%),
+    linear-gradient(160deg, #faf5ff 0%, #ede9fe 50%, #f3e8ff 100%);
+  --color-primario: #c4b5fd;
+  --color-primario-oscuro: #a78bfa;
   --color-texto-primario: #4c1d95;
-  --color-borde: #ddd6fe;
-  --color-sombra: #ede9fe;
-  --color-sombra-oscura: #c4b5fd;
+  --color-borde: #a78bfa;
+  --color-sombra: #ddd6fe;
+  --color-sombra-oscura: #7c3aed;
   --color-suave: #f5f3ff;
-  --color-acento: #c4b5fd;
+  --color-acento: #a78bfa;
 }
 
 /* ==================== COLUMNA IZQUIERDA (PERFIL Y VESTIDOR) ==================== */
 .columna-perfil {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border: 3.5px solid var(--color-borde);
   border-radius: 26px;
   padding: 18px;
@@ -94,26 +115,26 @@
 }
 
 .etiqueta-superior-personaje {
-  background: linear-gradient(135deg, #fbbf24, var(--color-acento));
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #ffffff;
   font-weight: 700;
-  padding: 5px 16px;
+  padding: 6px 18px;
   border-radius: 14px;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
+  box-shadow: 0 3px 0 #d97706;
 }
 
-/* Escenario circular del avatar */
 .escenario-avatar {
   position: relative;
-  width: 210px;
-  height: 210px;
+  width: 205px;
+  height: 205px;
   border-radius: 50%;
   border: 4px solid var(--color-borde);
   background-color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 8px;
+  margin: 0 auto 6px;
   cursor: pointer;
   touch-action: none;
   box-shadow: 0 6px 16px var(--color-sombra);
@@ -170,14 +191,14 @@
 
 .btn-verde-completo {
   width: 100%;
-  padding: 11px 14px;
-  border-radius: 14px;
+  padding: 12px 14px;
+  border-radius: 15px;
   border: none;
   background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
-  color: #ffffff;
+  color: var(--color-texto-primario);
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.94rem;
+  font-size: 0.96rem;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--color-sombra-oscura);
   transition: transform 0.12s ease;
@@ -197,11 +218,11 @@
 
 .chip-dato,
 .select-edad-alumno {
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: 9px 10px;
+  border-radius: 13px;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   text-align: center;
   box-sizing: border-box;
   min-width: 0;
@@ -250,13 +271,13 @@
   justify-content: space-between;
   align-items: center;
   color: #1e3a8a;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 
 .badge-protectores {
   background: #2563eb;
   color: #ffffff;
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
@@ -264,7 +285,7 @@
 
 .desc-protector {
   margin: 5px 0 9px;
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   color: #334155;
   line-height: 1.35;
 }
@@ -278,35 +299,37 @@
 .btn-comprar-escudo,
 .btn-reclamar-escudo {
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-radius: 12px;
   border: none;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   cursor: pointer;
 }
 
 .btn-comprar-escudo {
   background: #2563eb;
   color: #ffffff;
+  box-shadow: 0 3px 0 #1d4ed8;
 }
 
 .btn-comprar-escudo:disabled {
   background: #cbd5e1;
   color: #64748b;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .btn-reclamar-escudo {
   background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-texto-primario);
 }
 
 .texto-progreso-escudo {
   display: block;
   margin-top: 6px;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: #1d4ed8;
   font-weight: 700;
 }
@@ -314,15 +337,21 @@
 /* INSIGNIAS POR RACHA */
 .btn-insignias-racha {
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: var(--color-suave);
-  border: 2.5px solid var(--color-borde);
-  color: var(--color-primario-oscuro);
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fef9c3, #fef08a);
+  border: 2.5px solid #eab308;
+  color: #854d0e;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   cursor: pointer;
+  box-shadow: 0 3px 0 #ca8a04;
+  transition: transform 0.12s ease;
+}
+
+.btn-insignias-racha:hover {
+  transform: translateY(-2px);
 }
 
 /* MI CLÓSET Y TIENDITA VIRTUAL */
@@ -341,20 +370,21 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: #92400e;
 }
 
 .btn-tiendita-naranja {
-  background: var(--color-acento);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #ffffff;
   border: none;
-  padding: 6px 10px;
-  border-radius: 11px;
+  padding: 7px 12px;
+  border-radius: 12px;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   cursor: pointer;
+  box-shadow: 0 3px 0 #d97706;
 }
 
 .mini-lista-closet {
@@ -391,7 +421,7 @@
   border-radius: 12px;
   padding: 8px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .tarjeta-proximo-desbloqueo img {
@@ -405,29 +435,70 @@
   display: block;
 }
 
-.fila-botones-utilidad {
+/* ==================== BOTONES 2x2 DE LA BARRA LATERAL (VISTOSOS Y GRANDES) ==================== */
+.grid-botones-laterales {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 2px;
 }
 
-.btn-utilidad {
-  padding: 8px 4px;
-  border-radius: 12px;
-  border: 2px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
+.btn-lateral {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 2.5px solid transparent;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.btn-padres-util {
-  border-color: var(--color-borde);
-  background: var(--color-suave);
-  color: var(--color-primario-oscuro);
+.btn-lateral:hover {
+  transform: translateY(-2px);
+}
+
+.icono-btn-lat {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.btn-lat-musica {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border-color: #f59e0b;
+  color: #92400e;
+  box-shadow: 0 3px 0 #d97706;
+}
+
+.btn-lat-musica.activo {
+  background: linear-gradient(135deg, #fde047, #facc15);
+}
+
+.btn-lat-config {
+  background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+  border-color: #38bdf8;
+  color: #0369a1;
+  box-shadow: 0 3px 0 #0284c7;
+}
+
+.btn-lat-privacidad {
+  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  border-color: #22c55e;
+  color: #14532d;
+  box-shadow: 0 3px 0 #16a34a;
+}
+
+.btn-lat-padres {
+  background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  border-color: #a855f7;
+  color: #581c87;
+  box-shadow: 0 3px 0 #7e22ce;
 }
 
 /* ==================== COLUMNA DERECHA ==================== */
@@ -438,9 +509,9 @@
   min-width: 0;
 }
 
-/* BANNER DE BIENVENIDA */
 .banner-bienvenida {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border: 3.5px solid var(--color-borde);
   border-radius: 26px;
   padding: 18px 24px;
@@ -467,7 +538,7 @@
 .banner-bienvenida h1 {
   margin: 0 0 4px;
   font-size: 2rem;
-  color: var(--color-primario-oscuro);
+  color: var(--color-texto-primario);
 }
 
 .banner-bienvenida p {
@@ -486,17 +557,30 @@
 .chip-tiempo-hoy {
   background: var(--color-suave);
   border: 2px solid var(--color-borde);
-  color: var(--color-primario-oscuro);
-  padding: 5px 12px;
+  color: var(--color-texto-primario);
+  padding: 6px 12px;
   border-radius: 12px;
   font-size: 0.88rem;
 }
 
 .btn-musica-banner {
   background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
-  color: #ffffff;
+  color: var(--color-texto-primario);
   border: none;
-  padding: 6px 14px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-sombra-oscura);
+}
+
+.btn-privacidad-banner {
+  background: #f0fdf4;
+  border: 2px solid #4ade80;
+  color: #166534;
+  padding: 6px 13px;
   border-radius: 12px;
   font-family: inherit;
   font-weight: 700;
@@ -514,12 +598,12 @@
   font-weight: 700;
 }
 
-/* PANEL DE LAS 5 MATERIAS (CAMBIA SEGÚN EL TEMA) */
+/* PANEL DE LAS 5 MATERIAS */
 .panel-verde-materias {
   background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
   border-radius: 26px;
   padding: 22px;
-  color: #ffffff;
+  color: var(--color-texto-primario);
   box-shadow: 0 8px 0 var(--color-sombra-oscura);
 }
 
@@ -531,6 +615,7 @@
 .panel-verde-materias > p {
   margin: 0 0 16px;
   opacity: 0.95;
+  font-weight: 600;
 }
 
 .grid-cinco-materias {
@@ -589,7 +674,8 @@
 
 /* ==================== PANEL DIDÁCTICO DE PROGRESO DEL ALUMNO ==================== */
 .panel-progreso-didactico {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border: 3.5px solid var(--color-borde);
   border-radius: 26px;
   padding: 20px 24px;
@@ -607,7 +693,7 @@
 
 .etiqueta-mapa-aprendizaje {
   background: var(--color-suave);
-  color: var(--color-primario-oscuro);
+  color: var(--color-texto-primario);
   padding: 4px 12px;
   border-radius: 10px;
   font-weight: 700;
@@ -617,18 +703,52 @@
 .cabecera-progreso-didactico h2 {
   margin: 6px 0 0;
   font-size: 1.45rem;
-  color: var(--color-primario-oscuro);
+  color: var(--color-texto-primario);
 }
 
 .btn-reporte-padres-progreso {
   background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
-  color: #ffffff;
+  color: var(--color-texto-primario);
   border: none;
   padding: 10px 16px;
   border-radius: 14px;
   font-family: inherit;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-sombra-oscura);
+}
+
+.ruta-visual-pasos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.nodo-ruta {
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.nodo-morado { border: 2px solid #c084fc; background: #f3e8ff; color: #6b21a8; }
+.nodo-azul { border: 2px solid #38bdf8; background: #e0f2fe; color: #0369a1; }
+.nodo-verde { border: 2px solid #34d399; background: #dcfce7; color: #15803d; }
+.nodo-naranja { border: 2px solid #fbbf24; background: #fef3c7; color: #b45309; }
+.nodo-indigo { border: 2px solid #818cf8; background: #e0e7ff; color: #3730a3; }
+
+.flecha-ruta {
+  color: #94a3b8;
+  font-weight: 700;
 }
 
 .grid-cuatro-barras-alumno {
@@ -693,7 +813,8 @@
 
 /* ==================== TABLÓN DE TAREAS Y DESAFÍOS ==================== */
 .panel-tablon-tareas {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border: 3.5px solid var(--color-borde);
   border-radius: 26px;
   padding: 20px 24px;
@@ -712,7 +833,7 @@
 .cabecera-tablon h2 {
   margin: 0 0 2px;
   font-size: 1.35rem;
-  color: var(--color-primario-oscuro);
+  color: var(--color-texto-primario);
 }
 
 .cabecera-tablon p {
@@ -728,7 +849,7 @@
 }
 
 .btn-nueva-tarea {
-  background: var(--color-acento);
+  background: #f59e0b;
   color: #ffffff;
   border: none;
   padding: 8px 14px;
@@ -777,7 +898,7 @@
 
 .btn-guardar-tarea-nino {
   background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-texto-primario);
   border: none;
   padding: 8px 16px;
   border-radius: 10px;
@@ -863,11 +984,12 @@
   cursor: pointer;
 }
 
-/* ==================== MODALES ==================== */
+/* ==================== MODALES BIEN PROPORCIONADOS Y LLAMATIVOS ==================== */
 .overlay-modal {
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -884,7 +1006,7 @@
   width: 100%;
   max-height: 88vh;
   overflow-y: auto;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
   box-sizing: border-box;
 }
 
@@ -892,17 +1014,31 @@
   max-width: 820px;
 }
 
+.ventana-modal.modal-config-compacto {
+  max-width: 460px;
+}
+
+.ventana-modal.modal-privacidad-compacto {
+  max-width: 540px;
+}
+
+.ventana-modal.modal-padres-compacto {
+  max-width: 600px;
+}
+
 .top-modal {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed #e2e8f0;
 }
 
 .top-modal h2 {
   margin: 0;
-  font-size: 1.35rem;
-  color: var(--color-primario-oscuro);
+  font-size: 1.3rem;
+  color: var(--color-texto-primario);
 }
 
 .btn-cerrar-x {
@@ -914,14 +1050,16 @@
   min-width: 34px;
   border-radius: 50%;
   font-weight: 700;
+  font-size: 1.1rem;
   cursor: pointer;
 }
 
 .label-campo {
   display: block;
   font-weight: 700;
-  margin: 12px 0 6px;
+  margin: 10px 0 6px;
   color: #1e293b;
+  font-size: 0.92rem;
 }
 
 .input-texto-modal {
@@ -985,7 +1123,7 @@
 .badge-instruccion-vestidor {
   display: inline-block;
   background: #ffffff;
-  color: var(--color-primario-oscuro);
+  color: var(--color-texto-primario);
   font-size: 0.78rem;
   font-weight: 700;
   padding: 4px 10px;
@@ -1088,7 +1226,7 @@
 }
 
 .tabs-categorias-tienda button.activa {
-  background: var(--color-acento);
+  background: #f59e0b;
   color: #ffffff;
 }
 
@@ -1120,7 +1258,7 @@
   top: 6px;
   right: 6px;
   background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-texto-primario);
   font-size: 0.68rem;
   font-weight: 700;
   padding: 2px 6px;
@@ -1143,7 +1281,7 @@
   padding: 7px 8px;
   border-radius: 10px;
   border: none;
-  background: var(--color-acento);
+  background: #f59e0b;
   color: #ffffff;
   font-family: inherit;
   font-weight: 700;
@@ -1153,11 +1291,171 @@
 
 .btn-comprar-item.comprado {
   background: var(--color-primario);
+  color: var(--color-texto-primario);
 }
 
-/* ==================== INSIGNIAS, TEMAS Y PADRES ==================== */
+/* ==================== MODAL CONFIGURACIÓN Y TEMAS (2x2 PROPORCIONADO) ==================== */
+.subtitulo-modal-config {
+  margin: 0 0 12px;
+  font-weight: 700;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.grid-temas-pastel {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.btn-tema-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border-radius: 18px;
+  border: 3px solid transparent;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-tema-card:hover {
+  transform: translateY(-2px);
+}
+
+.btn-tema-card.tema-seleccionado {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #3b82f6;
+}
+
+.circulo-muestra {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.muestra-rosa { background: linear-gradient(135deg, #f9a8d4, #f43f5e); }
+.muestra-cielo { background: linear-gradient(135deg, #7dd3fc, #0284c7); }
+.muestra-menta { background: linear-gradient(135deg, #6ee7b7, #10b981); }
+.muestra-lavanda { background: linear-gradient(135deg, #c4b5fd, #7c3aed); }
+
+.btn-tema-rosa { background: linear-gradient(135deg, #fce7f3, #fbcfe8); border-color: #f472b6; color: #9d174d; }
+.btn-tema-cielo { background: linear-gradient(135deg, #e0f2fe, #bae6fd); border-color: #38bdf8; color: #0369a1; }
+.btn-tema-menta { background: linear-gradient(135deg, #d1fae5, #fef9c3); border-color: #34d399; color: #065f46; }
+.btn-tema-lavanda { background: linear-gradient(135deg, #ede9fe, #ddd6fe); border-color: #a78bfa; color: #5b21b6; }
+
+.caja-sonido-config {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.caja-sonido-config p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.btn-toggle-musica-modal {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #ffffff;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ==================== MODAL PRIVACIDAD INFANTIL ==================== */
+.banner-escudo-privacidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  border: 2.5px solid #22c55e;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: #14532d;
+}
+
+.icono-escudo-grande {
+  font-size: 2rem;
+}
+
+.banner-escudo-privacidad p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.lista-garantias-privacidad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.item-garantia {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.badge-garantia {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+}
+
+.item-garantia p {
+  margin: 0;
+  font-size: 0.83rem;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.acciones-modal-privacidad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-cerrar-sesion-priv {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* ==================== MODAL PADRES Y INSIGNIAS ==================== */
 .grid-insignias-racha,
-.grid-temas-pastel,
 .grid-tips-familia {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -1182,38 +1480,111 @@
   font-size: 2rem;
 }
 
-.grid-temas-pastel button {
-  padding: 14px;
-  border-radius: 14px;
-  border: 2.5px solid #cbd5e1;
-  font-family: inherit;
+.caja-reto-padres {
+  background: var(--color-suave);
+  border: 2.5px solid var(--color-borde);
+  border-radius: 18px;
+  padding: 16px;
+  text-align: center;
+}
+
+.operacion-reto {
+  font-size: 1.75rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.12s ease;
+  color: var(--color-texto-primario);
+  background: #ffffff;
+  border: 2px dashed var(--color-borde);
+  border-radius: 14px;
+  padding: 10px;
+  margin: 10px auto 12px;
+  max-width: 240px;
 }
 
-.grid-temas-pastel button:hover {
-  transform: scale(1.03);
+.input-reto-centrado {
+  max-width: 240px;
+  margin: 0 auto 12px;
+  text-align: center;
+  font-weight: 700;
+  display: block;
 }
 
-/* Botones de vista previa con su color real en el modal de temas */
-.btn-tema-rosa { background: linear-gradient(to top, #fbcfe8, #fff1f2); border-color: #f472b6 !important; color: #9d174d; }
-.btn-tema-cielo { background: linear-gradient(to top, #bae6fd, #f0f9ff); border-color: #38bdf8 !important; color: #0369a1; }
-.btn-tema-menta { background: linear-gradient(to top, #a7f3d0, #fef9c3); border-color: #22c55e !important; color: #15803d; }
-.btn-tema-lavanda { background: linear-gradient(to top, #ddd6fe, #faf5ff); border-color: #a78bfa !important; color: #5b21b6; }
+.subtitulo-padres {
+  margin: 0 0 10px;
+  color: var(--color-texto-primario);
+}
 
 .resumen-padres-materias {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tarjeta-stat-padre {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.caja-ajustes-padres {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+
+.caja-privacidad-en-padres {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #f0fdf4;
+  border: 2px solid #86efac;
+  border-radius: 16px;
+  padding: 12px 14px;
   margin-bottom: 14px;
 }
 
-.resumen-padres-materias > div {
-  background: #f8fafc;
-  border: 2px solid #e2e8f0;
-  padding: 10px;
-  border-radius: 12px;
+.caja-privacidad-en-padres p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.botones-priv-padres {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-ver-aviso-padres {
+  background: #22c55e;
+  color: #ffffff;
+  border: none;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.btn-cerrar-sesion-padres {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
 }
 
 .cabecera-tips {
@@ -1221,6 +1592,11 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+}
+
+.cabecera-tips h4 {
+  margin: 0;
+  color: var(--color-texto-primario);
 }
 
 .card-tip-familia {
@@ -1317,18 +1693,4 @@
     width: 48px;
     height: 48px;
   }
-}
-
-.btn-verde-completo,
-.btn-musica-banner,
-.btn-reporte-padres-progreso,
-.panel-verde-materias {
-  color: var(--color-texto-primario) !important;
-}
-
-.banner-bienvenida h1,
-.cabecera-progreso-didactico h2,
-.cabecera-tablon h2,
-.top-modal h2 {
-  color: var(--color-texto-primario);
 }

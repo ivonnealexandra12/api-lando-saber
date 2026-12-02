@@ -1,23 +1,21 @@
 <div class="registro-screen">
   <div class="registro-card">
-    
     <div class="registro-header">
       <img src="logo.png" alt="Logo Api-Lando Saber" class="registro-logo" />
-      <span class="badge-tag">✨ Registro de Nuevo Alumno</span>
+      <span class="badge-tag">Registro de Nuevo Alumno</span>
       <h2>¡Únete a la Aventura!</h2>
       <p>Elige tu avatar y crea tu cuenta para comenzar</p>
     </div>
 
     <form (ngSubmit)="registrarUsuario()" class="registro-form">
-      
       <!-- SELECTOR DE AVATARES -->
       <div class="form-group">
-        <label class="group-label">Elige tu Avatar 🎨</label>
+        <label class="group-label">Elige tu Avatar</label>
         <div class="avatar-selector">
-          <button 
+          <button
             type="button"
-            *ngFor="let av of avatares" 
-            class="avatar-item" 
+            *ngFor="let av of avatares"
+            class="avatar-item"
             [class.selected]="av.id === avatarSeleccionado.id"
             (click)="seleccionarAvatar(av)"
             [title]="av.nombre">
@@ -28,49 +26,48 @@
 
       <!-- NOMBRE COMPLETO -->
       <div class="form-group">
-        <label for="nombre">Nombre completo</label>
+        <label for="nombre">Nombre o alias del estudiante</label>
         <div class="input-wrapper">
-          <span class="input-icon">👤</span>
-          <input 
+          <span class="input-icon"></span>
+          <input
             id="nombre"
-            type="text" 
-            [(ngModel)]="nombre" 
-            name="nombre" 
-            placeholder="Ej. Mateo" 
-            required 
-          />
+            type="text"
+            [(ngModel)]="nombre"
+            name="nombre"
+            placeholder="Ej. Mateo"
+            required />
         </div>
       </div>
 
       <!-- EDAD -->
       <div class="form-group">
-        <label for="edad">Edad (para adaptar tus actividades)</label>
+        <label for="edad">Edad (6 a 12 años, para adaptar tus actividades)</label>
         <div class="input-wrapper">
-          <span class="input-icon">🎂</span>
-          <input 
+          <span class="input-icon"></span>
+          <input
             id="edad"
-            type="number" 
-            [(ngModel)]="edad" 
-            name="edad" 
-            placeholder="Ej. 7" 
-            required 
-          />
+            type="number"
+            min="6"
+            max="12"
+            [(ngModel)]="edad"
+            name="edad"
+            placeholder="Ej. 7"
+            required />
         </div>
       </div>
 
       <!-- CORREO ELECTRÓNICO -->
       <div class="form-group">
-        <label for="correo">Correo electrónico</label>
+        <label for="correo">Correo electrónico (supervisado por padre, madre o tutor)</label>
         <div class="input-wrapper">
-          <span class="input-icon">✉️</span>
-          <input 
+          <span class="input-icon"></span>
+          <input
             id="correo"
-            type="email" 
-            [(ngModel)]="correo" 
-            name="correo" 
-            placeholder="tu@correo.com" 
-            required 
-          />
+            type="email"
+            [(ngModel)]="correo"
+            name="correo"
+            placeholder="tutor@correo.com"
+            required />
         </div>
       </div>
 
@@ -78,24 +75,53 @@
       <div class="form-group">
         <label for="contrasena">Contraseña</label>
         <div class="input-wrapper">
-          <span class="input-icon">🔑</span>
-          <input 
+          <span class="input-icon"></span>
+          <input
             id="contrasena"
-            type="password" 
-            [(ngModel)]="contrasena" 
-            name="contrasena" 
-            placeholder="Mínimo 6 caracteres" 
-            required 
-          />
+            type="password"
+            [(ngModel)]="contrasena"
+            name="contrasena"
+            placeholder="Mínimo 6 caracteres"
+            required />
         </div>
       </div>
 
-      <button type="submit" class="btn-submit">Crear Cuenta 🚀</button>
+      <!-- PROTECCIÓN DE DATOS INFANTILES Y CONSENTIMIENTO DE TUTOR -->
+      <div class="caja-privacidad-infantil" style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 14px; padding: 12px; margin-bottom: 14px; font-size: 0.85rem; color: #14532d;">
+        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 600;">
+          <input
+            type="checkbox"
+            [(ngModel)]="aceptaPrivacidad"
+            name="aceptaPrivacidad"
+            style="margin-top: 3px; width: 18px; height: 18px; accent-color: #16a34a;" />
+          <span>
+            Soy padre, madre o tutor y autorizo el registro. Entiendo que <strong>Api-Lando Saber</strong> es un entorno educativo seguro para menores (6-12 años), sin publicidad, sin compras con dinero real ni recolección de datos sensibles.
+          </span>
+        </label>
+        <button
+          type="button"
+          (click)="mostrarAvisoPrivacidad = !mostrarAvisoPrivacidad"
+          style="margin-top: 6px; background: none; border: none; color: #0284c7; text-decoration: underline; font-weight: 700; cursor: pointer; font-size: 0.82rem; padding: 0;">
+          {{ mostrarAvisoPrivacidad ? 'Ocultar detalles de privacidad ▲' : 'Ver Aviso de Privacidad Infantil ▼' }}
+        </button>
+        <div *ngIf="mostrarAvisoPrivacidad" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #86efac; font-size: 0.8rem; color: #334155; line-height: 1.4;">
+          • <strong>Datos mínimos:</strong> Solo se guarda nombre/alias, edad y avance escolar en Cloud Firestore.<br />
+          • <strong>Cero rastreo comercial:</strong> No compartimos información con terceros ni mostramos anuncios.<br />
+          • <strong>Control parental:</strong> Los adultos pueden limitar el tiempo diario y cerrar sesión desde la Zona de Padres.
+        </div>
+      </div>
+
+      <p *ngIf="errorMensaje" style="color: #dc2626; font-weight: 700; margin-bottom: 10px; text-align: center;">
+        {{ errorMensaje }}
+      </p>
+
+      <button type="submit" class="btn-submit" [disabled]="cargando">
+        {{ cargando ? 'Creando cuenta...' : 'Crear Cuenta' }}
+      </button>
 
       <div class="form-footer">
-  <p>¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión aquí</a></p>
-</div>
-
+        <p>¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión aquí</a></p>
+      </div>
     </form>
   </div>
 </div>

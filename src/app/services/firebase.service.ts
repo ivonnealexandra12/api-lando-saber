@@ -25,6 +25,7 @@ export interface DatosUsuarioFirebase {
   metaFamiliarSemana?: string;
   temaPastel?: string;
   tareasPersonalizadas?: any[];
+  tareasCompletadasIds?: string[];
   resultadosEvaluador?: Record<string, any>;
   progresoPadres?: any;
   ortografiaCompletados?: string[];
@@ -34,6 +35,8 @@ export interface DatosUsuarioFirebase {
   ambienteCompletados?: string[];
   manualidadesCompletadas?: string[];
   progresoEco?: number;
+  privacidadAceptada?: boolean;
+  fechaAceptacionPrivacidad?: string;
 }
 
 @Injectable({
@@ -84,7 +87,13 @@ export class FirebaseService {
     return null;
   }
 
-  async inicializarUsuarioNuevo(uid: string, nombre: string, edad: number, email?: string): Promise<DatosUsuarioFirebase> {
+  async inicializarUsuarioNuevo(
+    uid: string,
+    nombre: string,
+    edad: number,
+    email?: string,
+    privacidadAceptada: boolean = true
+  ): Promise<DatosUsuarioFirebase> {
     const hoy = this.obtenerFechaHoyISO();
     const perfilInicial: DatosUsuarioFirebase = {
       uid,
@@ -98,15 +107,17 @@ export class FirebaseService {
       ultimaFechaActividad: '',
       protectoresRacha: 0,
       actividadesCompletadasCount: 0,
-      avatarSeleccionado: '/avatar 1.png',
+      avatarSeleccionado: 'avatar 1.png',
       accesorioEquipado: '',
       mascotaEquipada: '',
       articulosColocados: [],
-      desbloqueados: ['/avatar 1.png'],
+      desbloqueados: ['avatar 1.png'],
       tiempoRestanteSegundos: 45 * 60,
       fechaTiempoRestante: hoy,
       minutosLimitePantalla: 45,
-      temaPastel: 'menta'
+      temaPastel: 'menta',
+      privacidadAceptada,
+      fechaAceptacionPrivacidad: new Date().toISOString()
     };
 
     const ref = doc(this.obtenerDb(), `usuarios/${uid}`);
@@ -189,6 +200,7 @@ export class FirebaseService {
 
       if (diffDias >= 2) {
         const diasFaltados = diffDias - 1;
+        const ayerISO = this.obtenerFechaAyerISO();
 
         if (protectores >= diasFaltados) {
           protectores -= diasFaltados;
@@ -200,10 +212,12 @@ export class FirebaseService {
           mensaje = `⚠️ Faltaste ${diasFaltados} día(s) sin actividades y tu racha bajó a ${rachaActual} día(s). ¡Completa una actividad hoy para recuperarla!`;
         }
 
+        // Actualiza ultimaFechaActividad a ayer para que no vuelva a descontar si recarga hoy
         await this.actualizarDatosUsuario({
           racha: rachaActual,
           rachaDias: rachaActual,
           protectoresRacha: protectores,
+          ultimaFechaActividad: rachaActual > 0 ? ayerISO : hoyISO,
           ultimaFechaConexion: hoyISO
         });
         return { racha: rachaActual, protectores, mensaje };
@@ -261,10 +275,20 @@ export class FirebaseService {
       console.error('Error al cerrar sesión:', error);
     }
     localStorage.removeItem('usuario_apilando');
+    localStorage.removeItem('perfil_usuario');
   }
 
   obtenerFechaHoyISO(): string {
     const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  obtenerFechaAyerISO(): string {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
