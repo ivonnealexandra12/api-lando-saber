@@ -11,7 +11,7 @@ import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.servi
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnInit, OnDestroy {
+export class AppComponent implements OnInit, OnDestroy {
   private usoApp = inject(UsoAppService);
   private router = inject(Router);
 
@@ -76,3 +76,5 @@ export class App implements OnInit, OnDestroy {
     this.usoApp.cerrarRecordatorioTarea();
   }
 }
+
+export { AppComponent as App };
