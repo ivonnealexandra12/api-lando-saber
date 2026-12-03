@@ -1,7 +1,8 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterOutlet, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.service';
 
 @Component({
@@ -12,9 +13,6 @@ import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.servi
   styleUrl: './app.css'
 })
 export class AppComponent implements OnInit, OnDestroy {
-  private usoApp = inject(UsoAppService);
-  private router = inject(Router);
-
   pantallaBloqueada: boolean = false;
   recordatorioActual: RecordatorioTareaActivo | null = null;
 
@@ -23,22 +21,31 @@ export class AppComponent implements OnInit, OnDestroy {
   respuestaTutor: number | null = null;
   errorTutor: string = '';
 
+  private subs: Subscription[] = [];
+
+  constructor(
+    public usoApp: UsoAppService,
+    private router: Router
+  ) {}
+
   ngOnInit(): void {
     this.usoApp.iniciarMonitoreoGlobal();
 
-    this.usoApp.pantallaBloqueada$.subscribe((bloqueada: boolean) => {
-      if (bloqueada && !this.pantallaBloqueada) {
-        this.generarOperacionTutor();
-      }
-      this.pantallaBloqueada = bloqueada;
-    });
-
-    this.usoApp.recordatorioTarea$.subscribe((rec: RecordatorioTareaActivo | null) => {
-      this.recordatorioActual = rec;
-    });
+    this.subs.push(
+      this.usoApp.pantallaBloqueada$.subscribe((bloqueada: boolean) => {
+        if (bloqueada && !this.pantallaBloqueada) {
+          this.generarOperacionTutor();
+        }
+        this.pantallaBloqueada = bloqueada;
+      }),
+      this.usoApp.recordatorioTarea$.subscribe((rec: RecordatorioTareaActivo | null) => {
+        this.recordatorioActual = rec;
+      })
+    );
   }
 
   ngOnDestroy(): void {
+    this.subs.forEach((s) => s.unsubscribe());
     this.usoApp.detenerMonitoreo();
   }
 
