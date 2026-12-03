@@ -1,64 +1,78 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
-import { Location } from '@angular/common';
-import { App as CapacitorApp } from '@capacitor/app';
-import { AuthService } from './services/auth.service';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterOutlet, Router } from '@angular/router';
+import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet],
+  imports: [CommonModule, FormsModule, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class AppComponent implements OnInit {
-  title = 'api-lando-saber';
+export class App implements OnInit, OnDestroy {
+  private usoApp = inject(UsoAppService);
   private router = inject(Router);
-  private location = inject(Location);
-  private authService = inject(AuthService);
+
+  pantallaBloqueada: boolean = false;
+  recordatorioActual: RecordatorioTareaActivo | null = null;
+
+  numA: number = 28;
+  numB: number = 17;
+  respuestaTutor: number | null = null;
+  errorTutor: string = '';
 
   ngOnInit(): void {
-    const temaGuardado = localStorage.getItem('tema_apilando');
-    if (temaGuardado && temaGuardado !== 'defecto') {
-      document.body.classList.add(temaGuardado);
-    }
+    this.usoApp.iniciarMonitoreoGlobal();
 
-    // 1. Si hay sesión guardada en caché local, entra directo al panel al instante
-    const perfilCache = this.authService.getCachePerfil();
-    const urlInicial = this.router.url.split('?')[0];
-    if (perfilCache && (urlInicial === '/' || urlInicial === '/login' || urlInicial === '')) {
-      this.router.navigate(['/panel']);
-    }
-
-    // 2. Confirma la sesión persistente en Firebase y actualiza los datos del usuario
-    this.authService.escucharEstadoAutenticacion(async (user) => {
-      const rutaActual = this.router.url.split('?')[0];
-
-      if (user) {
-        await this.authService.obtenerPerfilUsuario(user.uid, user.email || undefined);
-        if (rutaActual === '/' || rutaActual === '/login' || rutaActual === '') {
-          this.router.navigate(['/panel']);
-        }
-      } else {
-        // Solo redirige al login si no hay sesión en Firebase ni respaldo local
-        if (!this.authService.getCachePerfil() && rutaActual !== '/registro') {
-          this.router.navigate(['/login']);
-        }
+    this.usoApp.pantallaBloqueada$.subscribe((bloqueada: boolean) => {
+      if (bloqueada && !this.pantallaBloqueada) {
+        this.generarOperacionTutor();
       }
+      this.pantallaBloqueada = bloqueada;
     });
 
-    // 3. Manejo del botón atrás en Android
-    CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-      const urlActual = this.router.url.split('?')[0];
-      const rutasRaiz = ['/panel', '/inicio', '/login', '/'];
-
-      if (rutasRaiz.includes(urlActual)) {
-        CapacitorApp.exitApp();
-      } else if (canGoBack) {
-        this.location.back();
-      } else {
-        this.router.navigate(['/panel']);
-      }
+    this.usoApp.recordatorioTarea$.subscribe((rec: RecordatorioTareaActivo | null) => {
+      this.recordatorioActual = rec;
     });
+  }
+
+  ngOnDestroy(): void {
+    this.usoApp.detenerMonitoreo();
+  }
+
+  private generarOperacionTutor(): void {
+    this.numA = Math.floor(Math.random() * 35) + 15;
+    this.numB = Math.floor(Math.random() * 30) + 12;
+    this.respuestaTutor = null;
+    this.errorTutor = '';
+  }
+
+  async desbloquearTiempoExtra(): Promise<void> {
+    if (Number(this.respuestaTutor) === this.numA + this.numB) {
+      await this.usoApp.actualizarLimiteDesdePadres(15);
+      this.errorTutor = '';
+    } else {
+      this.errorTutor = 'Resultado incorrecto. Pide ayuda a un adulto.';
+    }
+  }
+
+  irATareaRecordada(): void {
+    const rec = this.recordatorioActual;
+    this.usoApp.cerrarRecordatorioTarea();
+    if (!rec) return;
+
+    const mat = rec.materia.toLowerCase();
+    if (mat.includes('matemática')) this.router.navigate(['/matematicas']);
+    else if (mat.includes('lectura') || mat.includes('cuento')) this.router.navigate(['/cuentos']);
+    else if (mat.includes('ambiente')) this.router.navigate(['/ambiente']);
+    else if (mat.includes('ortografía') || mat.includes('escritura')) this.router.navigate(['/escritura']);
+    else if (mat.includes('evaluaci')) this.router.navigate(['/tutor-ia']);
+    else this.router.navigate(['/panel']);
+  }
+
+  posponerRecordatorio(): void {
+    this.usoApp.cerrarRecordatorioTarea();
   }
 }

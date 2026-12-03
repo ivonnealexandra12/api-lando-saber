@@ -74,7 +74,6 @@
         <button
           type="button"
           class="btn-comprar-escudo"
-          [disabled]="puntos < 1000"
           (click)="comprarProtectorRacha()">
           🛡️ Comprar (1000 Pts)
         </button>
@@ -86,34 +85,47 @@
 
     <!-- INSIGNIAS POR RACHA -->
     <button type="button" class="btn-insignias-racha" (click)="abrirInsignias()">
-      🏆 Insignias por Racha: {{ insigniasDesbloqueadasCount }}/{{ insigniasRacha.length }}
+      🏅 Insignias por Racha: {{ insigniasDesbloqueadasCount }}/{{ insigniasRacha.length }}
     </button>
 
-    <!-- MI CLÓSET Y TIENDITA VIRTUAL -->
+    <!-- MI CLÓSET Y TIENDITA VIRTUAL EN EL PANEL PRINCIPAL -->
     <div class="caja-closet-panel">
       <div class="cabecera-closet">
-        <span>🎒 <strong>Mi Clóset ({{ articulosDesbloqueados.length }})</strong></span>
+        <span>🎒 <strong>Mis Compras ({{ articulosDesbloqueados.length }})</strong></span>
         <button type="button" class="btn-tiendita-naranja" (click)="modalTienditaAbierto = true">
           🛍️ Tiendita
         </button>
       </div>
 
+      <p class="ayuda-closet-mini" *ngIf="articulosDesbloqueados.length > 0">
+        Arrastra hacia tu personaje o toca para poner/quitar:
+      </p>
+
       <div *ngIf="articulosDesbloqueados.length > 0" class="mini-lista-closet">
         <div
           *ngFor="let item of articulosDesbloqueados"
           class="mini-item-closet"
+          [class.puesto]="estaArticuloColocado(item.id)"
           draggable="true"
           (dragstart)="iniciarArrastreNuevo(item)"
-          (click)="colocarArticuloEnCentro(item)"
-          [title]="'Toca o arrastra para poner ' + item.nombre">
+          (click)="estaArticuloColocado(item.id) ? quitarArticuloDelAvatar(item.id) : colocarArticuloEnCentro(item)"
+          [title]="(estaArticuloColocado(item.id) ? 'Quitar ' : 'Poner o arrastrar ') + item.nombre">
           <img
             [src]="obtenerUrlPublic(item.imagenUrl)"
             (error)="manejarErrorImagen($event, item.imagenUrl)"
             [alt]="item.nombre" />
+          <span class="estado-mini-closet">{{ estaArticuloColocado(item.id) ? '✓' : '+' }}</span>
         </div>
       </div>
 
-      <div *ngIf="proximoArticuloDesbloqueable as prox" class="tarjeta-proximo-desbloqueo" (click)="modalTienditaAbierto = true">
+      <p *ngIf="articulosDesbloqueados.length === 0" class="texto-sin-compras">
+        Aún no tienes artículos. ¡Abre la Tiendita para canjear tus puntos!
+      </p>
+
+      <div
+        *ngIf="proximoArticuloDesbloqueable as prox"
+        class="tarjeta-proximo-desbloqueo"
+        (click)="modalTienditaAbierto = true">
         <img
           [src]="obtenerUrlPublic(prox.item.imagenUrl)"
           (error)="manejarErrorImagen($event, prox.item.imagenUrl)"
@@ -134,7 +146,7 @@
         class="btn-lateral btn-lat-musica"
         [class.activo]="sonidoActivo"
         (click)="alternarSonido()">
-        <span class="icono-btn-lat">{{ sonidoActivo ? '🔊' : '🔇' }}</span>
+        <span class="icono-btn-lat">{{ sonidoActivo ? '🎵' : '🔇' }}</span>
         <span>{{ sonidoActivo ? 'Música ON' : 'Música OFF' }}</span>
       </button>
 
@@ -142,7 +154,7 @@
         type="button"
         class="btn-lateral btn-lat-config"
         (click)="modalConfigAbierto = true">
-        <span class="icono-btn-lat">⚙️</span>
+        <span class="icono-btn-lat">🎨</span>
         <span>Configuración</span>
       </button>
 
@@ -185,6 +197,9 @@
             <button type="button" class="btn-privacidad-banner" (click)="modalPrivacidadAbierto = true">
               🛡️ Privacidad Infantil
             </button>
+            <span class="chip-tiempo-hoy" *ngIf="actividadesPremiumDesbloqueadas">
+              👑 Modo Premium Activo
+            </span>
           </div>
         </div>
       </div>
@@ -195,8 +210,9 @@
 
     <!-- TARJETAS DE LAS 5 SECCIONES DE APRENDIZAJE -->
     <section class="panel-verde-materias">
-      <h2>¡Hola, {{ nombreUsuario }}! 🌟</h2>
+      <h2>¡Hola, {{ nombreUsuario }}!</h2>
       <p>Selecciona la sección que quieres practicar hoy (Adaptado para {{ edadNino }} años):</p>
+
       <div class="grid-cinco-materias">
         <article class="tarjeta-materia" (click)="navegarA('/cuentos')">
           <div class="icono-materia bg-morado">📚</div>
@@ -207,7 +223,7 @@
         </article>
 
         <article class="tarjeta-materia" (click)="navegarA('/matematicas')">
-          <div class="icono-materia bg-azul">🔢</div>
+          <div class="icono-materia bg-azul">🧮</div>
           <div>
             <h3>Matemáticas</h3>
             <p>Operaciones, problemas y retos ajustados para tu edad.</p>
@@ -231,7 +247,7 @@
         </article>
 
         <article class="tarjeta-materia" (click)="navegarA('/tutor-ia')">
-          <div class="icono-materia bg-indigo">📝</div>
+          <div class="icono-materia bg-indigo">🎯</div>
           <div>
             <h3>Evaluaciones</h3>
             <p>Exámenes temáticos interactivos que actualizan tu ruta y detectan avances.</p>
@@ -240,7 +256,7 @@
       </div>
     </section>
 
-    <!-- ==================== PANEL DE PROGRESO Y RUTA VISUAL DE APRENDIZAJE ==================== -->
+    <!-- PANEL DE PROGRESO Y RUTA VISUAL DE APRENDIZAJE -->
     <section class="panel-progreso-didactico">
       <div class="cabecera-progreso-didactico">
         <div>
@@ -255,23 +271,23 @@
       <!-- RUTA VISUAL INTERACTIVA DE LAS 5 ÁREAS -->
       <div class="ruta-visual-pasos">
         <button type="button" class="nodo-ruta nodo-morado" (click)="navegarA('/cuentos')">
-          📚 Lectura ({{ porcentajesAlumno.lectura }}%)
+          Lectura ({{ porcentajesAlumno.lectura }}%)
         </button>
-        <span class="flecha-ruta">──▶</span>
+        <span class="flecha-ruta">→</span>
         <button type="button" class="nodo-ruta nodo-azul" (click)="navegarA('/matematicas')">
-          🔢 Mates ({{ porcentajesAlumno.matematicas }}%)
+          Mates ({{ porcentajesAlumno.matematicas }}%)
         </button>
-        <span class="flecha-ruta">──▶</span>
+        <span class="flecha-ruta">→</span>
         <button type="button" class="nodo-ruta nodo-verde" (click)="navegarA('/ambiente')">
-          🌱 Ambiente ({{ porcentajesAlumno.ambiente }}%)
+          Ambiente ({{ porcentajesAlumno.ambiente }}%)
         </button>
-        <span class="flecha-ruta">──▶</span>
+        <span class="flecha-ruta">→</span>
         <button type="button" class="nodo-ruta nodo-naranja" (click)="navegarA('/escritura')">
-          ✏️ Ortografía ({{ porcentajesAlumno.ortografia }}%)
+          Ortografía ({{ porcentajesAlumno.ortografia }}%)
         </button>
-        <span class="flecha-ruta">──▶</span>
+        <span class="flecha-ruta">→</span>
         <button type="button" class="nodo-ruta nodo-indigo" (click)="navegarA('/tutor-ia')">
-          📝 Evaluaciones
+          Evaluaciones
         </button>
       </div>
 
@@ -334,15 +350,25 @@
       </div>
     </section>
 
-    <!-- ==================== TABLÓN DE TAREAS Y DESAFÍOS ==================== -->
+    <!-- TABLÓN DE TAREAS Y DESAFÍOS -->
     <section class="panel-tablon-tareas">
       <div class="cabecera-tablon">
         <div>
           <h2>📋 Tablón de Tareas y Desafíos ({{ tareasCompletadasCount }}/{{ tareas.length }})</h2>
-          <p>Completa misiones para ganar estrellas y acercarte a tu Protector de Racha.</p>
+          <p>Cada misión completada otorga <strong>+10 Pts</strong> y renueva nuevos retos automáticamente.</p>
         </div>
         <div class="controles-tablon">
-          <button type="button" class="btn-nueva-tarea" (click)="mostrarFormularioNuevaTarea = !mostrarFormularioNuevaTarea">
+          <button
+            type="button"
+            *ngIf="tareasCompletadasCount > 0"
+            class="btn-nueva-tarea"
+            (click)="renovarTareasNuevas()">
+            🔄 Nuevas Tareas
+          </button>
+          <button
+            type="button"
+            class="btn-nueva-tarea"
+            (click)="mostrarFormularioNuevaTarea = !mostrarFormularioNuevaTarea">
             {{ mostrarFormularioNuevaTarea ? 'X Cerrar' : '+ Crear mi Tarea' }}
           </button>
           <select class="select-orden-tareas" [(ngModel)]="ordenTareas">
@@ -367,7 +393,7 @@
         </select>
         <input type="date" [(ngModel)]="nuevaTareaFecha" class="input-fecha-nino" />
         <input type="time" [(ngModel)]="nuevaTareaHora" class="input-hora-nino" />
-        <button type="button" class="btn-guardar-tarea-nino" (click)="crearTareaPropia()">Agregar</button>
+        <button type="button" class="btn-guardar-tarea-nino" (click)="crearTareaPropia()">Agregar (+10 Pts)</button>
       </div>
 
       <div class="lista-tareas-panel">
@@ -380,10 +406,12 @@
           <span class="icono-tarea">{{ t.icono }}</span>
           <div class="info-tarea">
             <strong>{{ t.titulo }}</strong>
-            <small>{{ t.materia }} · {{ t.fechaProgramada }} {{ t.horaProgramada }}</small>
+            <small>{{ t.materia }} • {{ t.fechaProgramada }} • {{ t.horaProgramada }}</small>
           </div>
-          <span class="badge-importancia" [ngClass]="'imp-' + t.importancia.toLowerCase()">{{ t.importancia }}</span>
-          <span class="badge-puntos-tarea">+{{ t.puntos }} Pts</span>
+          <span class="badge-importancia" [ngClass]="'imp-' + t.importancia.toLowerCase()">
+            {{ t.importancia }}
+          </span>
+          <span class="badge-puntos-tarea">+10 Pts</span>
           <button
             type="button"
             *ngIf="t.esPersonalizada"
@@ -404,6 +432,7 @@
         <h2>🎨 Personalizar Avatar y Nombre</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalPersonalizarAbierto = false">×</button>
       </div>
+
       <label class="label-campo">Tu Nombre:</label>
       <input
         type="text"
@@ -436,10 +465,18 @@
         <h2>🛍️ Tiendita Virtual ({{ puntos }} Pts)</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalTienditaAbierto = false">×</button>
       </div>
-      <div *ngIf="mensajeTienda" class="alerta-tienda">{{ mensajeTienda }}</div>
+
+      <div
+        *ngIf="mensajeTienda"
+        class="alerta-tienda"
+        [class.alerta-error-tienda]="tipoMensajeTienda === 'error'">
+        {{ mensajeTienda }}
+      </div>
 
       <div class="vestidor-tienda-box">
-        <span class="badge-instruccion-vestidor">Arrastra tus accesorios sobre tu personaje (se guarda solo)</span>
+        <span class="badge-instruccion-vestidor">
+          Arrastra tus accesorios sobre tu personaje (se guarda automáticamente)
+        </span>
         <div class="escenario-avatar escenario-en-tienda">
           <img
             [src]="obtenerUrlPublic(avatarSeleccionado)"
@@ -479,12 +516,12 @@
               type="button"
               *ngFor="let comp of articulosDesbloqueados"
               class="chip-comprado-item"
-              (click)="colocarArticuloEnCentro(comp)">
+              (click)="estaArticuloColocado(comp.id) ? quitarArticuloDelAvatar(comp.id) : colocarArticuloEnCentro(comp)">
               <img
                 [src]="obtenerUrlPublic(comp.imagenUrl)"
                 (error)="manejarErrorImagen($event, comp.imagenUrl)"
                 [alt]="comp.nombre" />
-              <span>Poner</span>
+              <span>{{ estaArticuloColocado(comp.id) ? 'Quitar' : 'Poner' }}</span>
             </button>
           </div>
         </div>
@@ -495,25 +532,37 @@
           <strong>🛡️ Protector de Racha ({{ protectoresRacha }})</strong>
           <p>Salva tu racha por 1 día si faltas.</p>
         </div>
-        <button type="button" class="btn-comprar-escudo" [disabled]="puntos < 1000" (click)="comprarProtectorRacha()">
+        <button type="button" class="btn-comprar-escudo" (click)="comprarProtectorRacha()">
           1000 Pts
         </button>
       </div>
 
       <div class="tabs-categorias-tienda">
-        <button type="button" [class.activa]="tabTiendaActiva === 'accesorio'" (click)="tabTiendaActiva = 'accesorio'">
+        <button
+          type="button"
+          [class.activa]="tabTiendaActiva === 'accesorio'"
+          (click)="tabTiendaActiva = 'accesorio'">
           Accesorios (20)
         </button>
-        <button type="button" [class.activa]="tabTiendaActiva === 'mascota'" (click)="tabTiendaActiva = 'mascota'">
+        <button
+          type="button"
+          [class.activa]="tabTiendaActiva === 'mascota'"
+          (click)="tabTiendaActiva = 'mascota'">
           Mascotas (30)
         </button>
-        <button type="button" [class.activa]="tabTiendaActiva === 'premium'" (click)="tabTiendaActiva = 'premium'">
+        <button
+          type="button"
+          [class.activa]="tabTiendaActiva === 'premium'"
+          (click)="tabTiendaActiva = 'premium'">
           Premium (16)
         </button>
       </div>
 
       <div class="grid-productos-tienda">
-        <div *ngFor="let art of articulosTiendaFiltrados" class="card-producto-tienda" [class.ya-es-mio]="art.comprado">
+        <div
+          *ngFor="let art of articulosTiendaFiltrados"
+          class="card-producto-tienda"
+          [class.ya-es-mio]="art.comprado">
           <span *ngIf="art.comprado" class="etiqueta-comprado-corner">Tuyo</span>
           <img
             [src]="obtenerUrlPublic(art.imagenUrl)"
@@ -524,8 +573,9 @@
             type="button"
             class="btn-comprar-item"
             [class.comprado]="art.comprado"
+            [class.sin-saldo]="!art.comprado && puntos < art.precio"
             (click)="comprarArticulo(art)">
-            {{ art.comprado ? 'Poner' : art.precio + ' Pts' }}
+            {{ art.comprado ? (estaArticuloColocado(art.id) ? 'Quitar' : 'Poner') : art.precio + ' Pts' }}
           </button>
         </div>
       </div>
@@ -536,7 +586,7 @@
   <div *ngIf="modalInsigniasAbierto" class="overlay-modal" (click)="modalInsigniasAbierto = false">
     <div class="ventana-modal" (click)="$event.stopPropagation()">
       <div class="top-modal">
-        <h2>🏆 Insignias por Racha ({{ diasRacha }} día(s) actuales)</h2>
+        <h2>🏅 Insignias por Racha ({{ diasRacha }} día(s) actuales)</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalInsigniasAbierto = false">×</button>
       </div>
       <div class="grid-insignias-racha">
@@ -548,7 +598,7 @@
           <h4>{{ ins.nombre }}</h4>
           <p>{{ ins.descripcion }}</p>
           <span class="meta-dias">
-            {{ estaInsigniaDesbloqueada(ins) ? 'Desbloqueada' : ins.diasRequeridos + ' días' }}
+            {{ estaInsigniaDesbloqueada(ins) ? '✅ Desbloqueada' : ins.diasRequeridos + ' días' }}
           </span>
         </div>
       </div>
@@ -559,11 +609,10 @@
   <div *ngIf="modalConfigAbierto" class="overlay-modal" (click)="modalConfigAbierto = false">
     <div class="ventana-modal modal-config-compacto" (click)="$event.stopPropagation()">
       <div class="top-modal">
-        <h2>⚙️ Configuración de Colores y Música</h2>
+        <h2>🎨 Configuración de Colores y Música</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalConfigAbierto = false">×</button>
       </div>
-
-      <p class="subtitulo-modal-config">🎨 Elige el tema pastel de tu pantalla:</p>
+      <p class="subtitulo-modal-config">Elige el tema pastel de tu pantalla:</p>
       <div class="grid-temas-pastel">
         <button
           type="button"
@@ -573,7 +622,6 @@
           <span class="circulo-muestra muestra-rosa"></span>
           <span>Rosa Pastel</span>
         </button>
-
         <button
           type="button"
           class="btn-tema-card btn-tema-cielo"
@@ -582,7 +630,6 @@
           <span class="circulo-muestra muestra-cielo"></span>
           <span>Azul Cielo</span>
         </button>
-
         <button
           type="button"
           class="btn-tema-card btn-tema-menta"
@@ -591,7 +638,6 @@
           <span class="circulo-muestra muestra-menta"></span>
           <span>Verde Menta</span>
         </button>
-
         <button
           type="button"
           class="btn-tema-card btn-tema-lavanda"
@@ -618,12 +664,11 @@
   <div *ngIf="modalPrivacidadAbierto" class="overlay-modal" (click)="modalPrivacidadAbierto = false">
     <div class="ventana-modal modal-privacidad-compacto" (click)="$event.stopPropagation()">
       <div class="top-modal">
-        <h2>🛡️ Protección de Datos Infantiles</h2>
+        <h2>🔒 Protección de Datos Infantiles</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalPrivacidadAbierto = false">×</button>
       </div>
-
       <div class="banner-escudo-privacidad">
-        <span class="icono-escudo-grande">🔒</span>
+        <span class="icono-escudo-grande">🛡️</span>
         <div>
           <strong>Entorno Educativo Seguro (6 a 12 años)</strong>
           <p>Diseñado bajo principios de minimización de datos y supervisión parental.</p>
@@ -679,7 +724,7 @@
             class="input-texto-modal input-reto-centrado" />
           <p *ngIf="errorVerificacion" class="error-texto">{{ errorVerificacion }}</p>
           <button type="button" class="btn-verde-completo" (click)="verificarAccesoPadres()">
-            🔓 Verificar y Entrar
+            Verificar y Entrar
           </button>
         </div>
       </div>
@@ -692,7 +737,7 @@
             <strong>{{ porcentajesAlumno.lectura }}%</strong>
           </div>
           <div class="tarjeta-stat-padre">
-            <span>🔢 Matemáticas</span>
+            <span>🧮 Matemáticas</span>
             <strong>{{ porcentajesAlumno.matematicas }}%</strong>
           </div>
           <div class="tarjeta-stat-padre">
@@ -709,20 +754,17 @@
           type="button"
           class="btn-verde-completo"
           (click)="modalPadresAbierto = false; navegarA('/tutor-ia')">
-          📝 Ir a Evaluaciones y Detalle Académico
+          Ir a Evaluaciones y Detalle Académico
         </button>
 
         <div class="caja-ajustes-padres">
-          <label class="label-campo">⏳ Límite diario de pantalla (minutos):</label>
+          <label class="label-campo">⏱️ Límite diario de pantalla (minutos):</label>
           <input type="number" [(ngModel)]="minutosLimitePantalla" min="5" max="180" class="input-texto-modal" />
-
           <label class="label-campo">🎯 Meta familiar de la semana:</label>
           <input type="text" [(ngModel)]="metaFamiliarSemana" class="input-texto-modal" />
-
           <p *ngIf="mensajeGuardadoPadres" class="alerta-tienda">{{ mensajeGuardadoPadres }}</p>
-
           <button type="button" class="btn-verde-completo" (click)="guardarAjustesPadres()">
-            💾 Guardar Configuración en Firebase
+            Guardar Configuración en Firebase
           </button>
         </div>
 
@@ -732,7 +774,10 @@
             <p>Sin anuncios ni datos sensibles. Revisa el aviso completo o cierra sesión.</p>
           </div>
           <div class="botones-priv-padres">
-            <button type="button" class="btn-ver-aviso-padres" (click)="modalPadresAbierto = false; modalPrivacidadAbierto = true">
+            <button
+              type="button"
+              class="btn-ver-aviso-padres"
+              (click)="modalPadresAbierto = false; modalPrivacidadAbierto = true">
               Ver Aviso
             </button>
             <button type="button" class="btn-cerrar-sesion-padres" (click)="cerrarSesionSegura()">
@@ -742,7 +787,7 @@
         </div>
 
         <div class="cabecera-tips">
-          <h4>🏡 Actividades en Familia sin Pantallas</h4>
+          <h4>💡 Actividades en Familia sin Pantallas</h4>
           <button type="button" class="btn-utilidad" (click)="rotarTipsFamilia()">🔄 Ver otros 5</button>
         </div>
         <div class="grid-tips-familia">
@@ -752,20 +797,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ==================== PANTALLA DE BLOQUEO CUANDO SE ACABA EL TIEMPO ==================== -->
-  <div *ngIf="pantallaBloqueadaPorTiempo" class="overlay-modal bloqueo-tiempo">
-    <div class="ventana-modal modal-config-compacto">
-      <h2>⏰ ¡Tiempo de pantalla completado por hoy!</h2>
-      <p>Es momento de descansar la vista. Si un adulto desea dar tiempo extra, debe resolver:</p>
-      <div class="operacion-reto">{{ numA }} + {{ numB }} = ?</div>
-      <input type="number" [(ngModel)]="respuestaDesbloqueoTiempo" class="input-texto-modal input-reto-centrado" />
-      <p *ngIf="errorDesbloqueoTiempo" class="error-texto">{{ errorDesbloqueoTiempo }}</p>
-      <button type="button" class="btn-verde-completo" (click)="desbloquearTiempoExtra()">
-        Ampliar Tiempo
-      </button>
     </div>
   </div>
 </div>

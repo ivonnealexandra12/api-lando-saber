@@ -1,1 +1,44 @@
 <router-outlet></router-outlet>
+
+<!-- RECORDATORIO PUNTUAL DE TAREA DEL TABLÓN -->
+<div *ngIf="recordatorioActual && !pantallaBloqueada" class="toast-recordatorio-global">
+  <div class="toast-icono">⏰</div>
+  <div class="toast-cuerpo">
+    <span class="toast-etiqueta">¡Hora de tu misión! ({{ recordatorioActual.horaProgramada }})</span>
+    <strong>{{ recordatorioActual.titulo }}</strong>
+    <small>Materia: {{ recordatorioActual.materia }} • Vale +10 Pts</small>
+    <div class="toast-botones">
+      <button type="button" class="btn-ir-mision" (click)="irATareaRecordada()">
+        🚀 Hacer ahora
+      </button>
+      <button type="button" class="btn-luego-mision" (click)="posponerRecordatorio()">
+        Entendido
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- AVISO PUNTUAL DE DESCANSO AL TERMINAR EL TIEMPO EN PANTALLA -->
+<div *ngIf="pantallaBloqueada" class="overlay-descanso-global">
+  <div class="card-descanso-global">
+    <div class="icono-descanso">🌙✨</div>
+    <h2>¡Hora de descansar tus ojitos!</h2>
+    <p>
+      Se terminó tu tiempo de pantalla configurado por hoy. ¡Gran trabajo aprendiendo!
+      Estira los brazos, toma agua o juega lejos de la pantalla.
+    </p>
+    <div class="caja-tutor-desbloqueo">
+      <span>Si un adulto desea añadir 15 minutos extra, debe resolver:</span>
+      <div class="operacion-adulto">{{ numA }} + {{ numB }} = ?</div>
+      <input
+        type="number"
+        [(ngModel)]="respuestaTutor"
+        placeholder="Resultado"
+        (keyup.enter)="desbloquearTiempoExtra()" />
+      <p *ngIf="errorTutor" class="error-adulto">{{ errorTutor }}</p>
+      <button type="button" (click)="desbloquearTiempoExtra()">
+        🔓 Desbloquear 15 min extra
+      </button>
+    </div>
+  </div>
+</div>

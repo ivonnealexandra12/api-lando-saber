@@ -1,537 +1,984 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Unsubscribe } from 'firebase/firestore';
+import { Subscription } from 'rxjs';
 import { FirebaseService } from '../../services/firebase.service';
+import { UsoAppService } from '../../services/uso-app.service';
 
-export type ModuloId = 'matematicas' | 'lectura' | 'ambiente' | 'ortografia';
+export type TipoArticuloTienda = 'accesorio' | 'mascota' | 'premium';
 
-export interface PreguntaEvaluacion {
-  enunciado: string;
-  opciones: string[];
-  indiceCorrecto: number;
-  explicacion: string;
-}
-
-export interface TestTematico {
+export interface ArticuloTienda {
   id: string;
-  numero: number;
-  titulo: string;
-  icono: string;
-  preguntas: PreguntaEvaluacion[];
-}
-
-export interface ModuloEvaluacion {
-  id: ModuloId;
   nombre: string;
+  tipo: TipoArticuloTienda;
+  imagenUrl: string;
+  precio: number;
+  comprado: boolean;
+}
+
+export interface ArticuloColocado {
+  id: string;
+  nombre: string;
+  imagenUrl: string;
+  xPercent: number;
+  yPercent: number;
+  tamanoPx: number;
+}
+
+export interface TareaPanel {
+  id: string;
+  titulo: string;
+  materia: string;
   icono: string;
-  colorTema: 'azul' | 'morado' | 'verde' | 'naranja';
+  puntos: number;
+  importancia: 'Alta' | 'Media' | 'Baja';
+  fechaProgramada: string;
+  horaProgramada: string;
+  esPersonalizada: boolean;
+  completada: boolean;
+}
+
+export interface InsigniaRacha {
+  id: string;
+  icono: string;
+  nombre: string;
+  diasRequeridos: number;
+  puntosRequeridos?: number;
   descripcion: string;
-  tests: TestTematico[];
 }
 
-export interface RegistroTemaProgreso {
-  testId: string;
-  moduloId: ModuloId;
-  moduloNombre: string;
-  temaTitulo: string;
-  aciertos: number;
-  total: number;
-  porcentaje: number;
-  estado: 'fuerte' | 'debil' | 'en_proceso';
-  fecha: string;
-}
-
-export interface ResumenProgresoPadres {
-  actualizadoEl: string;
-  totalEvaluacionesRealizadas: number;
-  porcentajeGlobal: number;
-  porModulo: Record<ModuloId, {
-    nombre: string;
-    testsCompletados: number;
-    totalTests: number;
-    aciertosAcumulados: number;
-    preguntasRespondidas: number;
-    porcentaje: number;
-  }>;
-  puntosFuertes: RegistroTemaProgreso[];
-  puntosDebiles: RegistroTemaProgreso[];
-  historialReciente: RegistroTemaProgreso[];
+export interface TipFamiliar {
+  emoji: string;
+  titulo: string;
+  duracion: string;
+  descripcion: string;
 }
 
 @Component({
-  selector: 'app-tutor',
+  selector: 'app-panel',
   standalone: true,
-  imports: [CommonModule],
-  templateUrl: './tutor.html',
-  styleUrl: './tutor.css'
+  imports: [CommonModule, FormsModule],
+  templateUrl: './panel.html',
+  styleUrl: './panel.css'
 })
-export class Tutor implements OnInit {
+export class Panel implements OnInit, OnDestroy {
   private router = inject(Router);
   private firebaseService = inject(FirebaseService);
+  private usoApp = inject(UsoAppService);
+  private cdr = inject(ChangeDetectorRef);
+  private unsubRealtime: Unsubscribe | null = null;
+  private subs: Subscription[] = [];
 
-  nombreEstudiante: string = 'Estudiante';
-  edadNino: number = 7;
-  nivelTexto: string = 'Nivel 6-7';
-  puntosTotales: number = 0;
-  actividadesCompletadasCount: number = 0;
+  articuloArrastrandoMovil: ArticuloColocado | null = null;
+  private contenedorVestidorRef: HTMLElement | null = null;
 
-  moduloSeleccionado: ModuloEvaluacion | null = null;
-  testActivo: TestTematico | null = null;
+  iniciarArrastreTactil(event: PointerEvent, col: ArticuloColocado): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.articuloArrastrandoMovil = col;
+    const elemento = event.currentTarget as HTMLElement;
+    this.contenedorVestidorRef = elemento.parentElement;
+    elemento.setPointerCapture(event.pointerId);
+  }
 
-  indicePregunta: number = 0;
-  opcionSeleccionada: number | null = null;
-  esCorrectaActual: boolean | null = null;
-  aciertosTest: number = 0;
-  testFinalizado: boolean = false;
+  moverArrastreTactil(event: PointerEvent): void {
+    if (!this.articuloArrastrandoMovil || !this.contenedorVestidorRef) return;
+    const rect = this.contenedorVestidorRef.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    this.articuloArrastrandoMovil.xPercent = Math.round(Math.min(92, Math.max(8, x)));
+    this.articuloArrastrandoMovil.yPercent = Math.round(Math.min(92, Math.max(8, y)));
+  }
 
-  testsCompletados: Set<string> = new Set<string>();
-  resultadosPorTest: Record<string, RegistroTemaProgreso> = {};
-
-  modulos: ModuloEvaluacion[] = [
-    // ==================== MÓDULO 1: MATEMÁTICAS (6 EVALUACIONES) ====================
-    {
-      id: 'matematicas',
-      nombre: 'Matemáticas',
-      icono: '🔢',
-      colorTema: 'azul',
-      descripcion: '6 evaluaciones temáticas sobre sumas, tablas, divisiones, fracciones, geometría y medidas.',
-      tests: [
-        {
-          id: 'mat-1', numero: 1, titulo: 'Sumas y Restas Rápidas', icono: '➕',
-          preguntas: [
-            { enunciado: '¿Cuánto es 28 + 15?', opciones: ['43', '33', '53'], indiceCorrecto: 0, explicacion: '20 + 10 = 30, y 8 + 5 = 13; 30 + 13 = 43.' },
-            { enunciado: 'Si tienes 50 canicas y regalas 18, ¿cuántas te quedan?', opciones: ['32', '42', '28'], indiceCorrecto: 0, explicacion: '50 - 18 = 32 canicas.' },
-            { enunciado: '¿Cuál es el resultado de 14 + 19 + 6?', opciones: ['39', '29', '41'], indiceCorrecto: 0, explicacion: '14 + 6 = 20, y 20 + 19 = 39.' },
-            { enunciado: '¿Qué número falta en: 45 - ___ = 27?', opciones: ['18', '22', '16'], indiceCorrecto: 0, explicacion: '45 - 27 = 18.' },
-            { enunciado: 'En una cesta hay 24 manzanas rojas y 17 verdes. ¿Cuántas hay en total?', opciones: ['41', '31', '43'], indiceCorrecto: 0, explicacion: '24 + 17 = 41 manzanas.' }
-          ]
-        },
-        {
-          id: 'mat-2', numero: 2, titulo: 'Tablas de Multiplicar', icono: '✖️',
-          preguntas: [
-            { enunciado: '¿Cuánto es 3 × 8?', opciones: ['24', '21', '27'], indiceCorrecto: 0, explicacion: '3 × 8 = 24.' },
-            { enunciado: '¿Cuál es el resultado de 6 × 7?', opciones: ['42', '36', '48'], indiceCorrecto: 0, explicacion: '6 × 7 = 42.' },
-            { enunciado: '¿Cuánto es 8 × 9?', opciones: ['72', '81', '64'], indiceCorrecto: 0, explicacion: '8 × 9 = 72.' },
-            { enunciado: 'Si compras 4 paquetes con 6 lápices cada uno, ¿cuántos lápices tienes?', opciones: ['24', '10', '20'], indiceCorrecto: 0, explicacion: '4 × 6 = 24 lápices.' },
-            { enunciado: '¿Cuánto es 7 × 8?', opciones: ['56', '54', '49'], indiceCorrecto: 0, explicacion: '7 × 8 = 56.' }
-          ]
-        },
-        {
-          id: 'mat-3', numero: 3, titulo: 'Reparto y Divisiones Exactas', icono: '➗',
-          preguntas: [
-            { enunciado: 'Si repartes 24 dulces entre 4 amigos en partes iguales, ¿cuántos recibe cada uno?', opciones: ['6 dulces', '5 dulces', '8 dulces'], indiceCorrecto: 0, explicacion: '24 ÷ 4 = 6 dulces para cada amigo.' },
-            { enunciado: '¿Cuánto es 35 ÷ 5?', opciones: ['7', '6', '8'], indiceCorrecto: 0, explicacion: '5 × 7 = 35, por lo tanto 35 ÷ 5 = 7.' },
-            { enunciado: 'Tienes 27 flores y haces ramos de 3 flores. ¿Cuántos ramos armas?', opciones: ['9 ramos', '8 ramos', '7 ramos'], indiceCorrecto: 0, explicacion: '27 ÷ 3 = 9 ramos.' },
-            { enunciado: '¿Cuánto es 48 ÷ 6?', opciones: ['8', '7', '9'], indiceCorrecto: 0, explicacion: '6 × 8 = 48.' },
-            { enunciado: 'Si 36 alumnos forman 6 equipos iguales, ¿cuántos niños hay en cada equipo?', opciones: ['6 niños', '5 niños', '7 niños'], indiceCorrecto: 0, explicacion: '36 ÷ 6 = 6 niños por equipo.' }
-          ]
-        },
-        {
-          id: 'mat-4', numero: 4, titulo: 'Fracciones Divertidas', icono: '🍕',
-          preguntas: [
-            { enunciado: 'Si cortas una pizza en 4 rebanadas iguales y te comes 1, ¿qué fracción comiste?', opciones: ['1/4 (un cuarto)', '1/2 (un medio)', '4/1'], indiceCorrecto: 0, explicacion: '1 rebanada de 4 partes iguales es 1/4.' },
-            { enunciado: '¿Cuántos medios (1/2) forman una naranja entera?', opciones: ['2 medios', '4 medios', '3 medios'], indiceCorrecto: 0, explicacion: 'Dos mitades (1/2 + 1/2) forman 1 entero.' },
-            { enunciado: '¿Qué fracción es mayor: 1/2 de pastel o 1/4 del mismo pastel?', opciones: ['1/2 de pastel', '1/4 de pastel', 'Son iguales'], indiceCorrecto: 0, explicacion: 'La mitad (1/2) es el doble de grande que un cuarto (1/4).' },
-            { enunciado: '¿Cuánto es 2/5 + 1/5?', opciones: ['3/5', '3/10', '2/5'], indiceCorrecto: 0, explicacion: 'Con el mismo denominador se suman los numeradores: 2 + 1 = 3/5.' },
-            { enunciado: 'Si un chocolate tiene 8 cuadritos y compartes 4, ¿qué parte regalaste?', opciones: ['La mitad (4/8)', 'Un cuarto (2/8)', 'Todo (8/8)'], indiceCorrecto: 0, explicacion: '4 de 8 es exactamente la mitad.' }
-          ]
-        },
-        {
-          id: 'mat-5', numero: 5, titulo: 'Figuras Geométricas y Cuerpos', icono: '📐',
-          preguntas: [
-            { enunciado: '¿Cuántos lados iguales tiene un cuadrado?', opciones: ['4 lados iguales', '3 lados iguales', '5 lados iguales'], indiceCorrecto: 0, explicacion: 'El cuadrado tiene 4 lados iguales y 4 ángulos rectos.' },
-            { enunciado: '¿Qué figura geométrica tiene 3 lados y 3 vértices?', opciones: ['Triángulo', 'Rectángulo', 'Pentágono'], indiceCorrecto: 0, explicacion: 'Tri-ángulo significa tres ángulos y tres lados.' },
-            { enunciado: '¿Cuántos lados tiene un hexágono como las celdas de las abejas?', opciones: ['6 lados', '5 lados', '8 lados'], indiceCorrecto: 0, explicacion: 'Un hexágono tiene 6 lados.' },
-            { enunciado: '¿A qué cuerpo geométrico se parece un dado?', opciones: ['Cubo', 'Esfera', 'Cilindro'], indiceCorrecto: 0, explicacion: 'Un dado tiene 6 caras cuadradas iguales: es un cubo.' },
-            { enunciado: '¿Cuánto mide el perímetro de un triángulo cuyos lados miden 5 cm cada uno?', opciones: ['15 cm', '10 cm', '25 cm'], indiceCorrecto: 0, explicacion: 'Perímetro = suma de sus lados: 5 + 5 + 5 = 15 cm.' }
-          ]
-        },
-        {
-          id: 'mat-6', numero: 6, titulo: 'Reloj, Dinero y Medidas', icono: '⏰',
-          preguntas: [
-            { enunciado: '¿Cuántos minutos tiene 1 hora completa?', opciones: ['60 minutos', '30 minutos', '100 minutos'], indiceCorrecto: 0, explicacion: '1 hora equivale a 60 minutos.' },
-            { enunciado: 'Si un cuaderno cuesta $17 y pagas con un billete de $20, ¿cuánto cambio te dan?', opciones: ['$3', '$4', '$5'], indiceCorrecto: 0, explicacion: '20 - 17 = $3 de cambio.' },
-            { enunciado: '¿Cuántos centímetros hay en 1 metro?', opciones: ['100 cm', '10 cm', '1,000 cm'], indiceCorrecto: 0, explicacion: '1 metro = 100 centímetros.' },
-            { enunciado: 'Si la clase empieza a las 9:00 y dura 45 minutos, ¿a qué hora termina?', opciones: ['9:45', '9:30', '10:00'], indiceCorrecto: 0, explicacion: '9:00 + 45 minutos = 9:45.' },
-            { enunciado: '¿Qué unidad usas para medir el agua de una botella grande?', opciones: ['Litros', 'Kilómetros', 'Gramos'], indiceCorrecto: 0, explicacion: 'Los líquidos se miden en litros y mililitros.' }
-          ]
-        }
-      ]
-    },
-
-    // ==================== MÓDULO 2: COMPRENSIÓN LECTORA (6 EVALUACIONES) ====================
-    {
-      id: 'lectura',
-      nombre: 'Comprensión Lectora',
-      icono: '📚',
-      colorTema: 'morado',
-      descripcion: '6 evaluaciones sobre cuentos clásicos, fábulas, poemas, leyendas mexicanas, partes del cuento y comprensión.',
-      tests: [
-        {
-          id: 'lec-1', numero: 1, titulo: 'Cuentos Clásicos', icono: '🐷',
-          preguntas: [
-            { enunciado: 'En "Los Tres Cerditos", ¿por qué resistió la casa del hermano mayor?', opciones: ['Porque la construyó con ladrillos y dedicación', 'Porque era de madera', 'Porque estaba escondida'], indiceCorrecto: 0, explicacion: 'Los ladrillos resistieron los soplidos del lobo.' },
-            { enunciado: '¿Qué llevaba Caperucita Roja en su cesta para su abuela?', opciones: ['Pan y miel', 'Frutas y queso', 'Libros'], indiceCorrecto: 0, explicacion: 'Llevaba pan y miel.' },
-            { enunciado: 'En "El Patito Feo", ¿en qué ave se transformó?', opciones: ['En un cisne blanco', 'En un águila', 'En un flamenco'], indiceCorrecto: 0, explicacion: 'Descubrió que era un cisne.' },
-            { enunciado: '¿Cómo se llamaba el fiel escudero de Don Quijote?', opciones: ['Sancho Panza', 'Guillermo Tell', 'Geppetto'], indiceCorrecto: 0, explicacion: 'Sancho Panza lo acompañó.' },
-            { enunciado: '¿Qué enseñanza deja "La Tortuga y la Liebre"?', opciones: ['La constancia vence a la arrogancia', 'Es mejor dormir en la carrera', 'Correr sin mirar'], indiceCorrecto: 0, explicacion: 'Paso a paso llegó a la meta.' }
-          ]
-        },
-        {
-          id: 'lec-2', numero: 2, titulo: 'Fábulas y Moralejas', icono: '🦊',
-          preguntas: [
-            { enunciado: '¿Qué es la moraleja de una fábula?', opciones: ['La enseñanza o consejo que deja la historia', 'El nombre del autor', 'El dibujo de la portada'], indiceCorrecto: 0, explicacion: 'Las fábulas siempre terminan con una enseñanza moral.' },
-            { enunciado: 'En "El León y el Ratón", ¿cómo ayudó el pequeño ratón al león?', opciones: ['Royendo la red de los cazadores para liberarlo', 'Trayéndole comida', 'Llamando a otros leones'], indiceCorrecto: 0, explicacion: 'Hasta los más pequeños pueden ayudar a los más grandes.' },
-            { enunciado: 'En "La Cigarra y la Hormiga", ¿qué hacía la hormiga durante el verano?', opciones: ['Guardaba alimento para el invierno', 'Dormía todo el día', 'Tocaba la guitarra'], indiceCorrecto: 0, explicacion: 'Trabajó con previsión antes de que llegara el frío.' },
-            { enunciado: 'En "El Pastorcito Mentiroso", ¿por qué nadie le creyó cuando llegó el lobo de verdad?', opciones: ['Porque había dicho muchas mentiras antes', 'Porque estaba muy lejos', 'Porque nadie tenía teléfono'], indiceCorrecto: 0, explicacion: 'Quien miente pierde la confianza de los demás.' },
-            { enunciado: '¿Quiénes suelen ser los protagonistas de las fábulas?', opciones: ['Animales que hablan y actúan como personas', 'Robots espaciales', 'Automóviles'], indiceCorrecto: 0, explicacion: 'Las fábulas usan animales con cualidades humanas.' }
-          ]
-        },
-        {
-          id: 'lec-3', numero: 3, titulo: 'Leyendas Tradicionales', icono: '🌙',
-          preguntas: [
-            { enunciado: 'Según la leyenda mexicana, ¿qué ave le regaló el fuego a los humanos?', opciones: ['El tlacuache (con su cola)', 'El colibrí', 'La lechuza'], indiceCorrecto: 0, explicacion: 'Por eso la cola del tlacuache quedó pelona según la leyenda.' },
-            { enunciado: 'En la leyenda del Popocatépetl e Iztaccíhuatl, ¿quiénes eran los protagonistas?', opciones: ['Un valiente guerrero y una princesa', 'Dos hermanos pescadores', 'Un rey y un dragón'], indiceCorrecto: 0, explicacion: 'Dos jóvenes enamorados convertidos en volcanes.' },
-            { enunciado: 'Según la leyenda maya, ¿para qué crearon los dioses al colibrí?', opciones: ['Para llevar buenos deseos y pensamientos de un lugar a otro', 'Para cuidar el oro', 'Para hacer llover'], indiceCorrecto: 0, explicacion: 'El colibrí es mensajero de buenos deseos.' },
-            { enunciado: '¿Qué es una leyenda?', opciones: ['Un relato tradicional que mezcla hechos reales con fantasía', 'Una noticia del periódico de hoy', 'Una receta de cocina'], indiceCorrecto: 0, explicacion: 'Se transmite de generación en generación en los pueblos.' },
-            { enunciado: 'En la leyenda del Conejo en la Luna, ¿por qué Quetzalcóatl puso su figura en la Luna?', opciones: ['Por la generosidad del conejo al ofrecerse para ayudarlo', 'Porque el conejo sabía volar', 'Porque era muy rápido'], indiceCorrecto: 0, explicacion: 'Premió su bondad dejándolo brillar en la Luna.' }
-          ]
-        },
-        {
-          id: 'lec-4', numero: 4, titulo: 'Poemas y Rimas', icono: '🎶',
-          preguntas: [
-            { enunciado: '¿Qué palabra rima con "estrella"?', opciones: ['Bella', 'Sol', 'Nube'], indiceCorrecto: 0, explicacion: 'Estrella y bella terminan con el mismo sonido (-ella).' },
-            { enunciado: '¿Cómo se llama cada línea de un poema?', opciones: ['Verso', 'Párrafo', 'Capítulo'], indiceCorrecto: 0, explicacion: 'Cada renglón corto de un poema se llama verso.' },
-            { enunciado: '¿Cómo se llama el conjunto de versos separados por un espacio en un poema?', opciones: ['Estrofa', 'Oración', 'Índice'], indiceCorrecto: 0, explicacion: 'Los versos se agrupan en estrofas.' },
-            { enunciado: '¿Qué palabra rima con "canción"?', opciones: ['Corazón', 'Guitarra', 'Canto'], indiceCorrecto: 0, explicacion: 'Canción y corazón comparten la terminación -ón.' },
-            { enunciado: '¿Para qué sirven los poemas principalmente?', opciones: ['Para expresar emociones, belleza y sentimientos con ritmo', 'Para dar instrucciones de armado', 'Para listar precios'], indiceCorrecto: 0, explicacion: 'La poesía transmite emociones mediante el lenguaje artístico.' }
-          ]
-        },
-        {
-          id: 'lec-5', numero: 5, titulo: 'Estructura del Cuento', icono: '📖',
-          preguntas: [
-            { enunciado: '¿Cuáles son las 3 partes principales de un cuento?', opciones: ['Inicio, desarrollo (nudo) y desenlace (final)', 'Título, índice y portada', 'Suma, resta y total'], indiceCorrecto: 0, explicacion: 'Todo cuento presenta personajes al inicio, un problema en el desarrollo y una solución al final.' },
-            { enunciado: '¿En qué parte del cuento aparece el problema o conflicto principal?', opciones: ['En el desarrollo o nudo', 'En los agradecimientos', 'En el código de barras'], indiceCorrecto: 0, explicacion: 'El nudo es la parte más emocionante donde ocurre el reto.' },
-            { enunciado: '¿Con qué frase suelen comenzar muchos cuentos tradicionales?', opciones: ['"Había una vez..."', '"Colorín colorado..."', '"En resumen..."'], indiceCorrecto: 0, explicacion: '"Había una vez..." introduce el inicio de la historia.' },
-            { enunciado: '¿Cómo se llama el personaje principal de una historia?', opciones: ['Protagonista', 'Narrador', 'Ilustrador'], indiceCorrecto: 0, explicacion: 'El protagonista es quien vive la aventura principal.' },
-            { enunciado: '¿Quién es el narrador en un cuento?', opciones: ['La voz que cuenta lo que sucede en la historia', 'Quien imprime el libro', 'Quien vende el libro'], indiceCorrecto: 0, explicacion: 'El narrador relata los hechos y acciones.' }
-          ]
-        },
-        {
-          id: 'lec-6', numero: 6, titulo: 'Idea Principal y Detalles', icono: '🔍',
-          preguntas: [
-            { enunciado: 'Lee: "Las abejas visitan las flores para recoger néctar y llevar polen de una planta a otra". ¿De qué trata el texto?', opciones: ['Del trabajo de las abejas en las flores', 'De cómo hacer pasteles', 'De los peces del mar'], indiceCorrecto: 0, explicacion: 'La idea principal habla de las abejas y la polinización.' },
-            { enunciado: 'Lee: "Sofía guardó su paraguas y sus botas porque el cielo estaba despejado". ¿Cómo estaba el clima?', opciones: ['Soleado y sin lluvia', 'Tormentoso', 'Nevando'], indiceCorrecto: 0, explicacion: 'Si guardó el paraguas por cielo despejado, no iba a llover.' },
-            { enunciado: '¿Para qué sirve el título de una lectura?', opciones: ['Para darnos una pista del tema principal', 'Para adornar la última página', 'Para contar las palabras'], indiceCorrecto: 0, explicacion: 'El título resume o anticipa de qué trata el texto.' },
-            { enunciado: 'Lee: "El camaleón cambia el color de su piel para esconderse de sus depredadores". ¿Por qué cambia de color?', opciones: ['Para protegerse y camuflarse', 'Porque tiene frío', 'Porque quiere dormir'], indiceCorrecto: 0, explicacion: 'El camuflaje le ayuda a pasar desapercibido.' },
-            { enunciado: 'Si no entiendes una palabra mientras lees, ¿qué debes hacer?', opciones: ['Leer la oración completa o buscarla en el diccionario', 'Cerrar el libro y rendirte', 'Saltarte toda la página'], indiceCorrecto: 0, explicacion: 'El contexto de la oración y el diccionario aclaran el significado.' }
-          ]
-        }
-      ]
-    },
-
-    // ==================== MÓDULO 3: CIENCIAS Y MEDIO AMBIENTE (6 EVALUACIONES) ====================
-    {
-      id: 'ambiente',
-      nombre: 'Ciencias y Medio Ambiente',
-      icono: '🌱',
-      colorTema: 'verde',
-      descripcion: '6 evaluaciones sobre reciclaje, agua, energía verde, ecosistemas, animales y cambio climático.',
-      tests: [
-        {
-          id: 'amb-1', numero: 1, titulo: 'Reciclaje y Cuidado del Agua', icono: '♻️',
-          preguntas: [
-            { enunciado: '¿En qué contenedor va una cáscara de plátano?', opciones: ['Orgánico', 'Reciclable', 'Peligroso'], indiceCorrecto: 0, explicacion: 'Los restos de fruta sirven para composta.' },
-            { enunciado: '¿Qué debes hacer mientras te cepillas los dientes?', opciones: ['Cerrar la llave del agua', 'Dejarla abierta', 'Abrir dos llaves'], indiceCorrecto: 0, explicacion: 'Ahorra hasta 12 litros por minuto.' },
-            { enunciado: '¿Qué energía aprovecha la luz del Sol?', opciones: ['Energía Solar', 'Energía Eólica', 'Energía de Carbón'], indiceCorrecto: 0, explicacion: 'Los paneles solares captan luz solar.' },
-            { enunciado: '¿Qué gas absorben los árboles para limpiar el aire?', opciones: ['Dióxido de carbono (CO2)', 'Helio', 'Vapor'], indiceCorrecto: 0, explicacion: 'Absorben CO2 y liberan oxígeno.' },
-            { enunciado: '¿Por qué son vitales las abejas para las plantas?', opciones: ['Porque polinizan las flores', 'Porque hacen ruido', 'Porque comen hojas'], indiceCorrecto: 0, explicacion: 'Sin polinizadores no crecerían muchas frutas.' }
-          ]
-        },
-        {
-          id: 'amb-2', numero: 2, titulo: 'Las 3 Erres: Reduce, Reutiliza, Recicla', icono: '🌍',
-          preguntas: [
-            { enunciado: '¿Qué significa "Reducir"?', opciones: ['Usar menos bolsas, plásticos y desperdiciar menos', 'Comprar el doble de cosas', 'Tirar todo a la calle'], indiceCorrecto: 0, explicacion: 'Reducir es evitar generar basura innecesaria.' },
-            { enunciado: 'Si usas un frasco de vidrio limpio para guardar lápices, ¿qué estás haciendo?', opciones: ['Reutilizar', 'Contaminar', 'Desperdiciar'], indiceCorrecto: 0, explicacion: 'Darle una segunda vida a un objeto es reutilizar.' },
-            { enunciado: '¿De qué material se fabrica el papel y el cartón?', opciones: ['De la celulosa de los árboles', 'De plástico', 'De metal'], indiceCorrecto: 0, explicacion: 'Reciclar papel salva miles de árboles.' },
-            { enunciado: '¿Qué debes hacer con las pilas o baterías usadas?', opciones: ['Llevarlas a un centro de acopio especial', 'Tirarlas al río', 'Enterrarlas en el jardín'], indiceCorrecto: 0, explicacion: 'Las pilas contienen metales pesados que contaminan el suelo.' },
-            { enunciado: '¿Cuál es mejor opción para ir de compras con tu familia?', opciones: ['Llevar bolsas de tela reutilizables', 'Pedir 10 bolsas de plástico desechables', 'Tirar las cajas'], indiceCorrecto: 0, explicacion: 'Una bolsa de tela reemplaza cientos de bolsas plásticas.' }
-          ]
-        },
-        {
-          id: 'amb-3', numero: 3, titulo: 'Plantas y Fotosíntesis', icono: '🌻',
-          preguntas: [
-            { enunciado: '¿Cómo se llama el proceso por el cual las plantas fabrican su alimento con luz solar?', opciones: ['Fotosíntesis', 'Evaporación', 'Digestión'], indiceCorrecto: 0, explicacion: 'La fotosíntesis transforma luz, agua y CO2 en energía y oxígeno.' },
-            { enunciado: '¿Qué parte de la planta absorbe agua y minerales de la tierra?', opciones: ['La raíz', 'La flor', 'La semilla'], indiceCorrecto: 0, explicacion: 'Las raíces sujetan la planta y absorben nutrientes.' },
-            { enunciado: '¿Qué gas liberan las plantas que todos los seres vivos necesitamos para respirar?', opciones: ['Oxígeno', 'Humo', 'Gasolina'], indiceCorrecto: 0, explicacion: 'Los bosques son los pulmones del planeta.' },
-            { enunciado: '¿Qué necesita una semilla para germinar y crecer sana?', opciones: ['Agua, tierra fértil, aire y luz del sol', 'Solo oscuridad y plástico', 'Refresco'], indiceCorrecto: 0, explicacion: 'Agua, luz y nutrientes activan la germinación.' },
-            { enunciado: '¿Qué parte de la planta se convierte en fruto con semillas?', opciones: ['La flor polinizada', 'La raíz', 'La corteza'], indiceCorrecto: 0, explicacion: 'Tras la polinización, la flor desarrolla el fruto.' }
-          ]
-        },
-        {
-          id: 'amb-4', numero: 4, titulo: 'Ecosistemas y Animales', icono: '🦎',
-          preguntas: [
-            { enunciado: '¿Dónde vive de forma natural el ajolote mexicano?', opciones: ['En los canales y lagos de Xochimilco', 'En el desierto seco', 'En el Polo Norte'], indiceCorrecto: 0, explicacion: 'El ajolote es un anfibio endémico de los lagos del Valle de México.' },
-            { enunciado: '¿Cómo se llaman los animales que solo comen plantas?', opciones: ['Herbívoros', 'Carnívoros', 'Omnívoros'], indiceCorrecto: 0, explicacion: 'Los herbívoros se alimentan de hojas, frutos y hierbas.' },
-            { enunciado: '¿Qué tipo de ecosistema tiene muy poca lluvia, arena y cactus?', opciones: ['El desierto', 'La selva tropical', 'El arrecife de coral'], indiceCorrecto: 0, explicacion: 'Los cactus almacenan agua para sobrevivir en el desierto.' },
-            { enunciado: '¿Por qué es importante proteger a los animales en peligro de extinción?', opciones: ['Porque cada especie mantiene el equilibrio de la naturaleza', 'Porque no sirven para nada', 'Para encerrarlos en jaulas pequeñas'], indiceCorrecto: 0, explicacion: 'Todas las especies cumplen una función en la cadena alimentaria.' },
-            { enunciado: '¿Cómo se llaman los animales que nacen de un huevo (como aves y tortugas)?', opciones: ['Ovíparos', 'Vivíparos', 'Mamíferos'], indiceCorrecto: 0, explicacion: 'Ovíparo significa que nace de un huevo.' }
-          ]
-        },
-        {
-          id: 'amb-5', numero: 5, titulo: 'El Ciclo del Agua', icono: '💧',
-          preguntas: [
-            { enunciado: '¿Qué pasa con el agua del mar cuando el Sol la calienta?', opciones: ['Se evapora y sube en forma de vapor', 'Se convierte en piedra', 'Desaparece para siempre'], indiceCorrecto: 0, explicacion: 'El calor del Sol produce la evaporación.' },
-            { enunciado: '¿Cómo se forman las nubes en el cielo?', opciones: ['Cuando el vapor de agua se enfría y se condensa en gotitas', 'Con humo de fábricas', 'Con algodón'], indiceCorrecto: 0, explicacion: 'La condensación forma las nubes.' },
-            { enunciado: '¿Cómo se llama cuando el agua de las nubes cae en forma de lluvia o nieve?', opciones: ['Precipitación', 'Evaporación', 'Filtración'], indiceCorrecto: 0, explicacion: 'La precipitación devuelve el agua a la tierra y los ríos.' },
-            { enunciado: '¿Qué porcentaje aproximado de la Tierra está cubierto por agua?', opciones: ['Alrededor del 70%', 'Solo el 5%', 'El 100%'], indiceCorrecto: 0, explicacion: 'Casi tres cuartas partes del planeta son agua, pero poca es dulce.' },
-            { enunciado: '¿Por qué debemos cuidar el agua dulce de ríos y lagos?', opciones: ['Porque es muy escasa y la necesitamos para vivir', 'Porque sobra demasiada', 'Porque es salada'], indiceCorrecto: 0, explicacion: 'Menos del 3% del agua del mundo es agua dulce.' }
-          ]
-        },
-        {
-          id: 'amb-6', numero: 6, titulo: 'Energías Limpias y Planeta Verde', icono: '🌬️',
-          preguntas: [
-            { enunciado: '¿Qué energía limpia produce electricidad gracias a la fuerza del viento?', opciones: ['Energía Eólica', 'Energía Solar', 'Gasolina'], indiceCorrecto: 0, explicacion: 'Los aerogeneradores giran con el viento.' },
-            { enunciado: '¿Qué acción ayuda a ahorrar electricidad en casa?', opciones: ['Apagar las luces y aparatos que no estás usando', 'Dejar la TV prendida toda la noche', 'Abrir el refrigerador a cada rato'], indiceCorrecto: 0, explicacion: 'Apagar luces ahorra energía y reduce emisiones.' },
-            { enunciado: '¿Qué transporte NO contamina el aire con humo?', opciones: ['La bicicleta', 'Un camión viejo con humo negro', 'Una motocicleta sin filtro'], indiceCorrecto: 0, explicacion: 'La bicicleta es saludable y cero emisiones.' },
-            { enunciado: '¿Para qué sirve plantar árboles en parques y bosques?', opciones: ['Dan sombra, limpian el aire y son hogar de aves', 'Para ensuciar las calles', 'Para gastar agua'], indiceCorrecto: 0, explicacion: 'Reforestar combate el calentamiento global.' },
-            { enunciado: '¿Qué es la composta?', opciones: ['Abono natural hecho con cáscaras y hojas secas', 'Un tipo de plástico', 'Un refresco'], indiceCorrecto: 0, explicacion: 'La composta nutre la tierra de forma ecológica.' }
-          ]
-        }
-      ]
-    },
-
-    // ==================== MÓDULO 4: ORTOGRAFÍA Y GRAMÁTICA (6 EVALUACIONES) ====================
-    {
-      id: 'ortografia',
-      nombre: 'Ortografía y Gramática',
-      icono: '✏️',
-      colorTema: 'naranja',
-      descripcion: '6 evaluaciones sobre B/V, C/S/Z, uso de H, acentuación, mayúsculas y signos de puntuación.',
-      tests: [
-        {
-          id: 'ort-1', numero: 1, titulo: 'Reglas de Ortografía y Acentos', icono: '🅱️',
-          preguntas: [
-            { enunciado: 'Después de la letra M (como en ta___or), siempre se escribe:', opciones: ['B (tambor)', 'V (tamvor)'], indiceCorrecto: 0, explicacion: 'Siempre se escribe B después de M.' },
-            { enunciado: '¿Cuál es el plural correcto de "pez"?', opciones: ['Peces', 'Pezes', 'Peses'], indiceCorrecto: 0, explicacion: 'La Z cambia a C antes de E.' },
-            { enunciado: '¿Qué palabras llevan tilde SIEMPRE sin excepción?', opciones: ['Las esdrújulas (pájaro, música)', 'Las agudas', 'Las graves'], indiceCorrecto: 0, explicacion: 'Todas las esdrújulas llevan tilde.' },
-            { enunciado: 'En español, ¿cómo se escriben los signos de pregunta?', opciones: ['Al principio y al final (¿Cómo estás?)', 'Solo al final (Cómo estás?)', 'Solo al principio'], indiceCorrecto: 0, explicacion: 'Siempre abrimos (¿) y cerramos (?).' },
-            { enunciado: '¿Cuál palabra está bien escrita?', opciones: ['Pingüino', 'Pinguino', 'Pinjüino'], indiceCorrecto: 0, explicacion: 'Lleva diéresis (ü) para que suene la u.' }
-          ]
-        },
-        {
-          id: 'ort-2', numero: 2, titulo: 'Uso Correcto de B y V', icono: '🔤',
-          preguntas: [
-            { enunciado: 'Completa correctamente: "El perro es muy ama___le".', opciones: ['amable (con b)', 'amavle (con v)'], indiceCorrecto: 0, explicacion: 'Las palabras terminadas en -ble se escriben con B.' },
-            { enunciado: 'Después de la letra N (como en i___ierno), se escribe:', opciones: ['V (invierno)', 'B (inbierno)'], indiceCorrecto: 0, explicacion: 'Después de N siempre va V (invierno, envidia, enviar).' },
-            { enunciado: '¿Cuál palabra está escrita correctamente?', opciones: ['Bicicleta', 'Vicicleta', 'Bisicleta'], indiceCorrecto: 0, explicacion: 'El prefijo bi- (dos) se escribe con B.' },
-            { enunciado: 'Completa: "Ayer nosotros juga___amos en el parque".', opciones: ['jugábamos (con b)', 'jugávamos (con v)'], indiceCorrecto: 0, explicacion: 'Los verbos en pasado terminados en -aba, -ábamos van con B.' },
-            { enunciado: '¿Cómo se escribe el animal que nos da leche?', opciones: ['Vaca', 'Baca'], indiceCorrecto: 0, explicacion: 'Vaca (animal) va con V; baca con B es el portaequipajes del coche.' }
-          ]
-        },
-        {
-          id: 'ort-3', numero: 3, titulo: 'Palabras con H y Sin H', icono: '🏠',
-          preguntas: [
-            { enunciado: 'Las palabras que empiezan con "hue-" (como ___evo y ___eso) se escriben:', opciones: ['Con H (huevo, hueso)', 'Sin H (uevo, ueso)'], indiceCorrecto: 0, explicacion: 'Todas las palabras que empiezan por hue-, hie-, hui- llevan H.' },
-            { enunciado: '¿Cuál palabra está bien escrita?', opciones: ['Helado', 'Elado', 'Heladoo'], indiceCorrecto: 0, explicacion: 'Helado lleva H inicial.' },
-            { enunciado: 'Completa: "La ___ormiga lleva una hoja".', opciones: ['hormiga (con h)', 'ormiga (sin h)'], indiceCorrecto: 0, explicacion: 'Hormiga se escribe con H.' },
-            { enunciado: '¿Cómo se escribe el saludo cordial?', opciones: ['¡Hola!', '¡Ola!'], indiceCorrecto: 0, explicacion: '¡Hola! de saludo lleva H; ola sin H es la onda del mar.' },
-            { enunciado: 'Completa: "En el jardín crecen muchas ___ierbas".', opciones: ['hierbas (con h)', 'ierbas (sin h)'], indiceCorrecto: 0, explicacion: 'Empieza por hie-, por lo tanto lleva H.' }
-          ]
-        },
-        {
-          id: 'ort-4', numero: 4, titulo: 'Uso de R, RR y Mayúsculas', icono: '👑',
-          preguntas: [
-            { enunciado: '¿Cuándo se escribe doble "rr"?', opciones: ['Entre dos vocales cuando suena fuerte (perro, carro)', 'Al principio de una palabra (rrosa)', 'Después de N (enrrique)'], indiceCorrecto: 0, explicacion: 'Nunca se escribe rr al inicio ni después de l, n, s.' },
-            { enunciado: '¿Cuál palabra está escrita correctamente?', opciones: ['Alrededor', 'Alrrededor', 'Arededor'], indiceCorrecto: 0, explicacion: 'Después de L suena fuerte pero se escribe con una sola R.' },
-            { enunciado: '¿Qué palabras deben empezar SIEMPRE con letra Mayúscula?', opciones: ['Los nombres propios de personas, ciudades y países', 'Todos los animales', 'Todos los colores'], indiceCorrecto: 0, explicacion: 'México, Sofía y Guadalajara empiezan con mayúscula.' },
-            { enunciado: '¿Qué se escribe inmediatamente después de un punto y seguido?', opciones: ['Letra Mayúscula', 'Letra minúscula', 'Una coma'], indiceCorrecto: 0, explicacion: 'Después de punto siempre iniciamos con mayúscula.' },
-            { enunciado: '¿Cuál oración usa bien las mayúsculas?', opciones: ['Mi amigo Carlos vive en Guanajuato.', 'mi amigo carlos vive en guanajuato.', 'Mi Amigo Carlos Vive En Guanajuato.'], indiceCorrecto: 0, explicacion: 'Se usa mayúscula al iniciar la oración y en nombres propios.' }
-          ]
-        },
-        {
-          id: 'ort-5', numero: 5, titulo: 'Sinónimos y Antónimos', icono: '🔄',
-          preguntas: [
-            { enunciado: '¿Cuál es un SINÓNIMO (significado parecido) de "feliz"?', opciones: ['Contento', 'Triste', 'Enojado'], indiceCorrecto: 0, explicacion: 'Feliz y contento significan lo mismo.' },
-            { enunciado: '¿Cuál es el ANTÓNIMO (significado opuesto) de "gigante"?', opciones: ['Diminuto', 'Enorme', 'Alto'], indiceCorrecto: 0, explicacion: 'Lo contrario de gigante es diminuto.' },
-            { enunciado: '¿Cuál es un sinónimo de "rápido"?', opciones: ['Veloz', 'Lento', 'Pesado'], indiceCorrecto: 0, explicacion: 'Rápido y veloz son sinónimos.' },
-            { enunciado: '¿Cuál es el antónimo de "abrir"?', opciones: ['Cerrar', 'Destapar', 'Iniciar'], indiceCorrecto: 0, explicacion: 'Abrir y cerrar son acciones opuestas.' },
-            { enunciado: '¿Cuál es un sinónimo de "bonito"?', opciones: ['Hermoso', 'Feo', 'Sucio'], indiceCorrecto: 0, explicacion: 'Bonito y hermoso tienen significado similar.' }
-          ]
-        },
-        {
-          id: 'ort-6', numero: 6, titulo: 'Sustantivos, Adjetivos y Verbos', icono: '📝',
-          preguntas: [
-            { enunciado: '¿Qué clase de palabra indica una ACCIÓN (como correr, saltar, leer)?', opciones: ['Verbo', 'Sustantivo', 'Adjetivo'], indiceCorrecto: 0, explicacion: 'Los verbos expresan acciones o estados.' },
-            { enunciado: 'En "El gato negro duerme", ¿qué palabra es el ADJETIVO (cualidad)?', opciones: ['Negro', 'Gato', 'Duerme'], indiceCorrecto: 0, explicacion: '"Negro" describe cómo es el gato.' },
-            { enunciado: '¿Cuál de estas palabras es un SUSTANTIVO (nombra persona, animal o cosa)?', opciones: ['Montaña', 'Cantar', 'Alegre'], indiceCorrecto: 0, explicacion: 'Montaña nombra un elemento de la naturaleza.' },
-            { enunciado: 'En "Los niños juegan en el patio", ¿cuál es el verbo?', opciones: ['Juegan', 'Niños', 'Patio'], indiceCorrecto: 0, explicacion: 'Juegan es la acción que realizan los niños.' },
-            { enunciado: '¿Qué adjetivo completa mejor: "La tortuga es muy ___"?', opciones: ['lenta', 'correr', 'caparazón'], indiceCorrecto: 0, explicacion: '"Lenta" es el adjetivo que califica a la tortuga.' }
-          ]
-        }
-      ]
+  async soltarArrastreTactil(event: PointerEvent): Promise<void> {
+    if (!this.articuloArrastrandoMovil) return;
+    const elemento = event.currentTarget as HTMLElement;
+    if (elemento.hasPointerCapture(event.pointerId)) {
+      elemento.releasePointerCapture(event.pointerId);
     }
+    this.articuloArrastrandoMovil = null;
+    this.contenedorVestidorRef = null;
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
+  }
+
+  // Perfil del estudiante
+  nombreUsuario: string = 'Estudiante';
+  edadNino: number = 7;
+  edadesDisponibles: number[] = [6, 7, 8, 9, 10, 11, 12];
+  puntos: number = 0;
+  diasRacha: number = 0;
+
+  // Protector de Racha
+  protectoresRacha: number = 0;
+  actividadesParaProtector: number = 0;
+  mensajeRacha: string = '';
+
+  // Avatares (11 opciones en /public)
+  avataresDisponibles: { id: string; nombre: string; imagenUrl: string }[] = Array.from(
+    { length: 11 },
+    (_, i) => ({
+      id: `av_${i + 1}`,
+      nombre: `Avatar ${i + 1}`,
+      imagenUrl: `avatar ${i + 1}.png`
+    })
+  );
+  avatarSeleccionado: string = 'avatar 1.png';
+
+  // Catálogo Tiendita: 20 Accesorios + 30 Mascotas + 16 Accesorios Premium
+  catalogoTienda: ArticuloTienda[] = [
+    ...Array.from({ length: 20 }, (_, i) => ({
+      id: `acc_${i + 1}`,
+      nombre: `Accesorio ${i + 1}`,
+      tipo: 'accesorio' as const,
+      imagenUrl: `${i + 1}.png`,
+      precio: 100 + i * 25,
+      comprado: false
+    })),
+    ...Array.from({ length: 30 }, (_, i) => ({
+      id: `masc_${i + 1}`,
+      nombre: `Mascota ${i + 1}`,
+      tipo: 'mascota' as const,
+      imagenUrl: `mascota ${i + 1}.png`,
+      precio: 180 + i * 30,
+      comprado: false
+    })),
+    ...Array.from({ length: 16 }, (_, i) => ({
+      id: `prem_${i + 1}`,
+      nombre: `Accesorio Premium ${i + 1}`,
+      tipo: 'premium' as const,
+      imagenUrl: `accesorio premium ${i + 1}.png`,
+      precio: 400 + i * 50,
+      comprado: false
+    }))
   ];
 
+  articulosColocados: ArticuloColocado[] = [];
+  articuloSiendoArrastrado: {
+    imagenUrl: string;
+    nombre: string;
+    id: string;
+    esNuevoDesdeLista: boolean;
+  } | null = null;
+
+  modalPersonalizarAbierto: boolean = false;
+  modalTienditaAbierto: boolean = false;
+  tabTiendaActiva: TipoArticuloTienda = 'accesorio';
+  mensajeTienda: string = '';
+  tipoMensajeTienda: 'exito' | 'error' = 'exito';
+  modalConfigAbierto: boolean = false;
+  modalPrivacidadAbierto: boolean = false;
+  temaPastel: 'rosa' | 'cielo' | 'menta' | 'lavanda' = 'menta';
+  sonidoActivo: boolean = true;
+  modalInsigniasAbierto: boolean = false;
+
+  private audioMusicaFondo: HTMLAudioElement | null = null;
+  private manejadorVisibilidad = () => this.gestionarVisibilidadAudio();
+
+  insigniasRacha: InsigniaRacha[] = [
+    { id: 'r1', icono: '⭐', nombre: 'Chispa Inicial', diasRequeridos: 1, descripcion: '¡Comenzaste tu aventura con 1 día de racha!' },
+    { id: 'r2', icono: '🌟', nombre: 'Doble Estrella', diasRequeridos: 2, descripcion: 'Mantén tu estudio activo 2 días seguidos.' },
+    { id: 'r3', icono: '🔥', nombre: 'Llama Constante', diasRequeridos: 3, descripcion: '3 días seguidos practicando y desbloquea Retos Premium.' },
+    { id: 'r4', icono: '🧭', nombre: 'Explorador Imparable', diasRequeridos: 5, descripcion: '5 días consecutivos completando retos.' },
+    { id: 'r5', icono: '👑', nombre: 'Corona Semanal', diasRequeridos: 7, descripcion: '¡Una semana entera de 7 días sin fallar!' },
+    { id: 'r6', icono: '💡', nombre: 'Mente Brillante', diasRequeridos: 10, descripcion: '10 días seguidos aprendiendo cada día.' },
+    { id: 'r7', icono: '🛡️', nombre: 'Guardián Legendario', diasRequeridos: 14, descripcion: '2 semanas completas de disciplina y juego.' },
+    { id: 'r8', icono: '🏆', nombre: 'Campeón Supremo', diasRequeridos: 30, descripcion: '¡30 días de racha extraordinaria!' }
+  ];
+
+  // Padres y Tutores + Temporizador sincronizado con UsoAppService
+  modalPadresAbierto: boolean = false;
+  padresVerificado: boolean = false;
+  numA: number = 45;
+  numB: number = 24;
+  respuestaVerificacionInput: number | null = null;
+  errorVerificacion: string = '';
+  minutosLimitePantalla: number = 30;
+  segundosRestantes: number = 30 * 60;
+  pantallaBloqueadaPorTiempo: boolean = false;
+  respuestaDesbloqueoTiempo: number | null = null;
+  errorDesbloqueoTiempo: string = '';
+  metaFamiliarSemana: string = 'Completar 1 examen diario antes de jugar.';
+  mensajeGuardadoPadres: string = '';
+
+  progresoMaterias = {
+    matematicas: 0,
+    lectura: 0,
+    ambiente: 0,
+    ortografia: 0
+  };
+
+  porcentajesAlumno = {
+    matematicas: 0,
+    lectura: 0,
+    ambiente: 0,
+    ortografia: 0
+  };
+
+  bancoTipsFamilia: TipFamiliar[] = [
+    { emoji: '🎲', titulo: 'Juego de Mesa en Familia', duracion: '30 min', descripcion: 'Jueguen basta, dominó o cartas para practicar cálculo mental sin pantallas.' },
+    { emoji: '🧪', titulo: 'Experimento Agua y Aceite', duracion: '20 min', descripcion: 'Observen densidades en un vaso transparente y anoten qué ocurre.' },
+    { emoji: '✉️', titulo: 'Carta Secreta sin Faltas', duracion: '15 min', descripcion: 'Escríbanse notas ocultas cuidando acentos y mayúsculas para buscarlas.' },
+    { emoji: '🌱', titulo: 'Riego y Bitácora de Plantas', duracion: '15 min', descripcion: 'Cuiden una planta de casa y anoten en una libreta cuánto crece cada semana.' },
+    { emoji: '🛒', titulo: 'El Súper en Casa', duracion: '20 min', descripcion: 'Etiqueten productos con precios y practiquen sumas, restas y cambio.' },
+    { emoji: '📖', titulo: 'Lectura Dramatizada', duracion: '25 min', descripcion: 'Lean un cuento turnándose las voces de cada personaje.' },
+    { emoji: '♻️', titulo: 'Detective del Reciclaje', duracion: '15 min', descripcion: 'Clasifiquen juntos los envases limpios de la cocina.' },
+    { emoji: '🧩', titulo: 'Rompecabezas Cronometrado', duracion: '20 min', descripcion: 'Armen juntos un rompecabezas trabajando en equipo.' },
+    { emoji: '🎨', titulo: 'Museo en la Sala', duracion: '30 min', descripcion: 'Dibujen su animal favorito y expliquen dónde vive y qué come.' },
+    { emoji: '💛', titulo: 'Círculo de Gratitud', duracion: '10 min', descripcion: 'Compartan antes de dormir 3 cosas buenas que aprendieron hoy.' }
+  ];
+  indiceInicioTips: number = 0;
+
+  ordenTareas: 'importancia' | 'fecha' | 'puntos' = 'importancia';
+  mostrarFormularioNuevaTarea: boolean = false;
+  nuevaTareaTitulo: string = '';
+  nuevaTareaMateria: string = 'Mi Meta Personal';
+  nuevaTareaImportancia: 'Alta' | 'Media' | 'Baja' = 'Alta';
+  nuevaTareaFecha: string = this.firebaseService.obtenerFechaHoyISO();
+  nuevaTareaHora: string = '16:00';
+  rondaTareasNumero: number = 1;
+
+  private bancoMisionesRotativas = [
+    [
+      { id: 't1', titulo: 'Leer una historia y responder su quiz', materia: 'Lectura', icono: '📚', importancia: 'Alta' as const, horaProgramada: '15:00' },
+      { id: 't2', titulo: 'Practicar una tabla de multiplicar en Matemáticas', materia: 'Matemáticas', icono: '🧮', importancia: 'Alta' as const, horaProgramada: '16:30' },
+      { id: 't3', titulo: 'Completar un reto de Medio Ambiente', materia: 'Medio Ambiente', icono: '🌱', importancia: 'Media' as const, horaProgramada: '11:00' },
+      { id: 't4', titulo: 'Resolver un juego de Ortografía y Escritura', materia: 'Ortografía y Escritura', icono: '✏️', importancia: 'Media' as const, horaProgramada: '17:00' },
+      { id: 't5', titulo: 'Realizar una evaluación diagnóstica', materia: 'Evaluaciones', icono: '🎯', importancia: 'Baja' as const, horaProgramada: '10:00' }
+    ],
+    [
+      { id: 't6', titulo: 'Dominar la Tabla del 3 o del 4 en Matemáticas', materia: 'Matemáticas', icono: '🚀', importancia: 'Alta' as const, horaProgramada: '15:30' },
+      { id: 't7', titulo: 'Descubrir una fábula o leyenda nueva en Lectura', materia: 'Lectura', icono: '📖', importancia: 'Alta' as const, horaProgramada: '16:00' },
+      { id: 't8', titulo: 'Practicar acentos y palabras con B/V', materia: 'Ortografía y Escritura', icono: '📝', importancia: 'Media' as const, horaProgramada: '17:30' },
+      { id: 't9', titulo: 'Explorar una manualidad ecológica en Ambiente', materia: 'Medio Ambiente', icono: '🌍', importancia: 'Media' as const, horaProgramada: '12:00' },
+      { id: 't10', titulo: 'Superar un nuevo examen en Evaluaciones', materia: 'Evaluaciones', icono: '🏅', importancia: 'Baja' as const, horaProgramada: '18:00' }
+    ],
+    [
+      { id: 't11', titulo: 'Aceptar el Reto Supremo de Tablas (2 al 10)', materia: 'Matemáticas', icono: '⚡', importancia: 'Alta' as const, horaProgramada: '15:00' },
+      { id: 't12', titulo: 'Completar 15 ejercicios de un tema de Matemáticas', materia: 'Matemáticas', icono: '🔢', importancia: 'Alta' as const, horaProgramada: '16:15' },
+      { id: 't13', titulo: 'Leer un poema y completar su actividad', materia: 'Lectura', icono: '🎭', importancia: 'Media' as const, horaProgramada: '17:00' },
+      { id: 't14', titulo: 'Completar 2 juegos seguidos de Ortografía', materia: 'Ortografía y Escritura', icono: '🌟', importancia: 'Media' as const, horaProgramada: '18:00' },
+      { id: 't15', titulo: 'Cuidar el planeta en Medio Ambiente', materia: 'Medio Ambiente', icono: '♻️', importancia: 'Baja' as const, horaProgramada: '11:30' }
+    ]
+  ];
+
+  tareas: TareaPanel[] = this.generarListaTareasDia(0);
+
+  private generarListaTareasDia(indiceRonda: number): TareaPanel[] {
+    const hoy = this.firebaseService.obtenerFechaHoyISO();
+    const grupo = this.bancoMisionesRotativas[indiceRonda % this.bancoMisionesRotativas.length];
+    return grupo.map((m) => ({
+      ...m,
+      puntos: 10,
+      fechaProgramada: hoy,
+      esPersonalizada: false,
+      completada: false
+    }));
+  }
+
+  get actividadesPremiumDesbloqueadas(): boolean {
+    return (
+      this.diasRacha >= 3 ||
+      this.puntos >= 150 ||
+      this.articulosDesbloqueados.some((a) => a.tipo === 'premium')
+    );
+  }
+
   async ngOnInit(): Promise<void> {
-    const datosFb = await this.firebaseService.obtenerDatosUsuario();
+    this.pantallaBloqueadaPorTiempo = false;
+
+    // Suscripciones reactivas para actualizar ⭐ Pts, 🔥 Racha y reloj al instante
+    this.subs.push(
+      this.firebaseService.puntos$.subscribe((pts) => {
+        this.puntos = pts;
+        this.cdr.detectChanges();
+      }),
+      this.firebaseService.racha$.subscribe((racha) => {
+        this.diasRacha = racha;
+        this.cdr.detectChanges();
+      }),
+      this.usoApp.segundosRestantes$.subscribe((segs) => {
+        this.segundosRestantes = segs;
+        this.cdr.detectChanges();
+      })
+    );
+
+    await this.cargarYSincronizarFirebase();
+
+    this.unsubRealtime = this.firebaseService.escucharDatosUsuario((datosFb) => {
+      this.aplicarDatosDesdeFirebase(datosFb);
+      this.cdr.detectChanges();
+    });
+
+    this.inicializarMusicaPublic();
+    document.addEventListener('visibilitychange', this.manejadorVisibilidad);
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach((s) => s.unsubscribe());
+    if (this.unsubRealtime) {
+      this.unsubRealtime();
+    }
+    document.removeEventListener('visibilitychange', this.manejadorVisibilidad);
+    if (this.audioMusicaFondo) {
+      this.audioMusicaFondo.pause();
+    }
+  }
+
+  private aplicarDatosDesdeFirebase(datosFb: any): void {
+    if (!datosFb) return;
+    this.nombreUsuario = datosFb.nombre || 'Estudiante';
+    this.edadNino = Number(datosFb.edad ?? 7);
+    this.puntos = Number(datosFb.puntos ?? 0);
+    this.protectoresRacha = Number(datosFb.protectoresRacha ?? 0);
+    this.actividadesParaProtector = Number(datosFb.actividadesCompletadasCount ?? 0);
+    this.diasRacha = Number(datosFb.racha ?? datosFb.rachaDias ?? this.diasRacha);
+
+    if (datosFb.avatarSeleccionado) {
+      this.avatarSeleccionado = datosFb.avatarSeleccionado.replace(/^\//, '');
+    }
+    if (datosFb.temaPastel) {
+      this.temaPastel = datosFb.temaPastel;
+    }
+    if (datosFb.metaFamiliarSemana) {
+      this.metaFamiliarSemana = datosFb.metaFamiliarSemana;
+    }
+
+    const idsComprados: string[] = Array.from(
+      new Set<string>([
+        ...(Array.isArray(datosFb.desbloqueados) ? datosFb.desbloqueados : []),
+        ...(Array.isArray(datosFb.comprasIds) ? datosFb.comprasIds : [])
+      ])
+    );
+
+    this.catalogoTienda.forEach((item) => {
+      item.comprado = idsComprados.includes(item.id);
+    });
+
+    if (Array.isArray(datosFb.articulosColocados)) {
+      this.articulosColocados = datosFb.articulosColocados;
+    }
+
+    if (Array.isArray(datosFb.tareasDiaLista) && datosFb.tareasDiaLista.length > 0) {
+      this.tareas = datosFb.tareasDiaLista.map((t: any) => ({ ...t, puntos: 10 }));
+    }
+
+    this.actualizarProgresoRealPadres(datosFb);
+  }
+
+  private async cargarYSincronizarFirebase(): Promise<void> {
+    const hoy = this.firebaseService.obtenerFechaHoyISO();
+    const datosFb: any = await this.firebaseService.obtenerDatosUsuario();
+
     if (datosFb) {
-      this.nombreEstudiante = datosFb.nombre || 'Estudiante';
-      this.edadNino = datosFb.edad ?? 7;
-      this.puntosTotales = datosFb.puntos ?? 0;
-      this.actividadesCompletadasCount = datosFb.actividadesCompletadasCount ?? 0;
+      this.aplicarDatosDesdeFirebase(datosFb);
 
-      if (datosFb.resultadosEvaluador) {
-        this.resultadosPorTest = datosFb.resultadosEvaluador;
-        Object.keys(this.resultadosPorTest).forEach(id => this.testsCompletados.add(id));
+      if (
+        datosFb.tareasDiaFecha !== hoy ||
+        !Array.isArray(datosFb.tareasDiaLista) ||
+        datosFb.tareasDiaLista.length === 0
+      ) {
+        const custom = Array.isArray(datosFb.tareasPersonalizadas)
+          ? datosFb.tareasPersonalizadas.map((t: any) => ({
+              ...t,
+              puntos: 10,
+              completada: false,
+              fechaProgramada: hoy
+            }))
+          : [];
+        this.tareas = [...custom, ...this.generarListaTareasDia(0)];
+        await this.firebaseService.actualizarDatosUsuario({
+          tareasDiaFecha: hoy,
+          tareasDiaLista: this.tareas,
+          tareasCompletadasIds: []
+        });
+      }
+
+      if (typeof datosFb.minutosLimitePantalla === 'number' && datosFb.minutosLimitePantalla > 0) {
+        this.minutosLimitePantalla = datosFb.minutosLimitePantalla;
+      }
+
+      const estadoRacha = await this.firebaseService.verificarYDescontarRacha(datosFb);
+      this.diasRacha = estadoRacha.racha;
+      this.protectoresRacha = estadoRacha.protectores;
+      if (estadoRacha.mensaje) {
+        this.mensajeRacha = estadoRacha.mensaje;
       }
     } else {
-      const uRaw = localStorage.getItem('usuario_apilando');
-      if (uRaw) {
-        const u = JSON.parse(uRaw);
-        this.nombreEstudiante = u.nombre || 'Estudiante';
-        this.edadNino = u.edad ?? 7;
-        this.puntosTotales = u.puntos ?? 0;
-      } else {
-        const pts = localStorage.getItem('apilando_puntos');
-        this.puntosTotales = pts !== null ? Number(pts) : 0;
-      }
+      this.puntos = 0;
+      this.diasRacha = 0;
+      this.protectoresRacha = 0;
+      this.segundosRestantes = this.minutosLimitePantalla * 60;
+      this.tareas = this.generarListaTareasDia(0);
+      await this.guardarTodoEnFirebase(hoy);
     }
 
-    if (this.edadNino <= 7) this.nivelTexto = 'Nivel 6-7';
-    else if (this.edadNino <= 9) this.nivelTexto = 'Nivel 8-9';
-    else this.nivelTexto = 'Nivel 10-12';
-
-    const guardadoLocal = localStorage.getItem('apilando_resultados_evaluador');
-    if (guardadoLocal && Object.keys(this.resultadosPorTest).length === 0) {
-      this.resultadosPorTest = JSON.parse(guardadoLocal);
-      Object.keys(this.resultadosPorTest).forEach(id => this.testsCompletados.add(id));
-    }
+    this.actualizarProgresoRealPadres(datosFb);
+    this.cdr.detectChanges();
   }
 
-  abrirModulo(modulo: ModuloEvaluacion): void {
-    this.moduloSeleccionado = modulo;
-    this.testActivo = null;
-  }
+  private async guardarTodoEnFirebase(fechaTiempo?: string): Promise<void> {
+    const hoy = fechaTiempo || this.firebaseService.obtenerFechaHoyISO();
+    const idsComprados = this.catalogoTienda.filter((i) => i.comprado).map((i) => i.id);
+    const tareasCustom = this.tareas.filter((t) => t.esPersonalizada);
+    const tareasCompIds = this.tareas.filter((t) => t.completada).map((t) => t.id);
 
-  volverAModulos(): void {
-    this.moduloSeleccionado = null;
-    this.testActivo = null;
-  }
-
-  iniciarTest(test: TestTematico): void {
-    this.testActivo = test;
-    this.indicePregunta = 0;
-    this.opcionSeleccionada = null;
-    this.esCorrectaActual = null;
-    this.aciertosTest = 0;
-    this.testFinalizado = false;
-  }
-
-  cerrarTest(): void {
-    this.testActivo = null;
-  }
-
-  responderPregunta(indiceOpcion: number): void {
-    if (!this.testActivo || this.opcionSeleccionada !== null) return;
-    this.opcionSeleccionada = indiceOpcion;
-    const pregunta = this.testActivo.preguntas[this.indicePregunta];
-    if (indiceOpcion === pregunta.indiceCorrecto) {
-      this.esCorrectaActual = true;
-      this.aciertosTest++;
-      this.puntosTotales += 10;
-      localStorage.setItem('apilando_puntos', String(this.puntosTotales));
-    } else {
-      this.esCorrectaActual = false;
-    }
-  }
-
-  async siguientePregunta(): Promise<void> {
-    if (!this.testActivo || !this.moduloSeleccionado) return;
-    if (this.indicePregunta + 1 < this.testActivo.preguntas.length) {
-      this.indicePregunta++;
-      this.opcionSeleccionada = null;
-      this.esCorrectaActual = null;
-    } else {
-      this.testFinalizado = true;
-      this.testsCompletados.add(this.testActivo.id);
-      this.actividadesCompletadasCount += 1;
-
-      if (this.aciertosTest >= 4) {
-        this.puntosTotales += 20;
-        localStorage.setItem('apilando_puntos', String(this.puntosTotales));
-      }
-      await this.sincronizarConProgresoPadres();
-    }
-  }
-
-  private async sincronizarConProgresoPadres(): Promise<void> {
-    if (!this.testActivo || !this.moduloSeleccionado) return;
-    const totalPreguntas = this.testActivo.preguntas.length;
-    const porcentaje = Math.round((this.aciertosTest / totalPreguntas) * 100);
-    const estado: 'fuerte' | 'debil' | 'en_proceso' =
-      porcentaje >= 80 ? 'fuerte' : porcentaje < 60 ? 'debil' : 'en_proceso';
-
-    this.resultadosPorTest[this.testActivo.id] = {
-      testId: this.testActivo.id,
-      moduloId: this.moduloSeleccionado.id,
-      moduloNombre: this.moduloSeleccionado.nombre,
-      temaTitulo: this.testActivo.titulo,
-      aciertos: this.aciertosTest,
-      total: totalPreguntas,
-      porcentaje,
-      estado,
-      fecha: new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
-    };
-
-    localStorage.setItem('apilando_resultados_evaluador', JSON.stringify(this.resultadosPorTest));
-    const todos = Object.values(this.resultadosPorTest);
-
-    const resumenPadres: ResumenProgresoPadres = {
-      actualizadoEl: new Date().toISOString(),
-      totalEvaluacionesRealizadas: todos.length,
-      porcentajeGlobal: todos.length
-        ? Math.round((todos.reduce((s, r) => s + r.aciertos, 0) / todos.reduce((s, r) => s + r.total, 0)) * 100)
-        : 0,
-      porModulo: {
-        matematicas: this.resumenMod('matematicas', 'Matemáticas', todos),
-        lectura: this.resumenMod('lectura', 'Comprensión Lectora', todos),
-        ambiente: this.resumenMod('ambiente', 'Ciencias y Medio Ambiente', todos),
-        ortografia: this.resumenMod('ortografia', 'Ortografía y Gramática', todos)
-      },
-      puntosFuertes: todos.filter(r => r.porcentaje >= 80),
-      puntosDebiles: todos.filter(r => r.porcentaje < 80),
-      historialReciente: [...todos].reverse().slice(0, 10)
-    };
-
-    localStorage.setItem('apilando_progreso_padres', JSON.stringify(resumenPadres));
     await this.firebaseService.actualizarDatosUsuario({
-      puntos: this.puntosTotales,
-      actividadesCompletadasCount: this.actividadesCompletadasCount,
-      resultadosEvaluador: this.resultadosPorTest,
-      progresoPadres: resumenPadres
+      nombre: this.nombreUsuario.trim() || 'Estudiante',
+      edad: Number(this.edadNino),
+      puntos: this.puntos,
+      racha: this.diasRacha,
+      rachaDias: this.diasRacha,
+      protectoresRacha: this.protectoresRacha,
+      actividadesCompletadasCount: this.actividadesParaProtector,
+      avatarSeleccionado: this.avatarSeleccionado,
+      desbloqueados: idsComprados,
+      comprasIds: idsComprados,
+      tiempoRestanteSegundos: this.segundosRestantes,
+      fechaTiempoRestante: hoy,
+      temaPastel: this.temaPastel,
+      articulosColocados: this.articulosColocados,
+      tareasPersonalizadas: tareasCustom,
+      tareasCompletadasIds: tareasCompIds,
+      tareasDiaFecha: hoy,
+      tareasDiaLista: this.tareas,
+      minutosLimitePantalla: this.minutosLimitePantalla,
+      metaFamiliarSemana: this.metaFamiliarSemana
     });
   }
 
-  private resumenMod(id: ModuloId, nombre: string, todos: RegistroTemaProgreso[]) {
-    const lista = todos.filter(r => r.moduloId === id);
-    const aciertos = lista.reduce((s, r) => s + r.aciertos, 0);
-    const total = lista.reduce((s, r) => s + r.total, 0);
-    return {
-      nombre,
-      testsCompletados: lista.length,
-      totalTests: 6,
-      aciertosAcumulados: aciertos,
-      preguntasRespondidas: total,
-      porcentaje: total > 0 ? Math.round((aciertos / total) * 100) : 0
+  // PROTECTOR DE RACHA
+  async comprarProtectorRacha(): Promise<void> {
+    const costo = 1000;
+    if (this.puntos < costo) {
+      this.tipoMensajeTienda = 'error';
+      this.mensajeTienda = `⚠️ Te faltan ${costo - this.puntos} Pts para comprar un Protector de Racha (cuesta ${costo} Pts).`;
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
+      return;
+    }
+
+    this.puntos -= costo;
+    this.protectoresRacha += 1;
+    this.lanzarConfeti();
+    this.reproducirSonido();
+    this.tipoMensajeTienda = 'exito';
+    this.mensajeTienda = '🛡️ ¡Protector de Racha desbloqueado y guardado!';
+    setTimeout(() => (this.mensajeTienda = ''), 3000);
+    await this.guardarTodoEnFirebase();
+  }
+
+  async reclamarProtectorPorActividades(): Promise<void> {
+    if (this.actividadesParaProtector < 5) return;
+    this.actividadesParaProtector -= 5;
+    this.protectoresRacha += 1;
+    this.lanzarConfeti();
+    this.reproducirSonido();
+    this.mensajeRacha = '🛡️ ¡Ganaste +1 Protector de Racha por completar 5 actividades!';
+    setTimeout(() => (this.mensajeRacha = ''), 3500);
+    await this.guardarTodoEnFirebase();
+  }
+
+  // IMÁGENES DESDE /public
+  obtenerUrlPublic(ruta: string): string {
+    const limpia = ruta.replace(/^\//, '');
+    return encodeURI(limpia);
+  }
+
+  manejarErrorImagen(event: Event, rutaOriginal: string): void {
+    const img = event.target as HTMLImageElement;
+    const intento = Number(img.dataset['intento'] || '0');
+    const limpia = rutaOriginal.replace(/^\//, '');
+    if (intento === 0) {
+      img.dataset['intento'] = '1';
+      img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar '));
+    } else if (intento === 1) {
+      img.dataset['intento'] = '2';
+      img.src = encodeURI(limpia.replace(/\s+/g, ''));
+    } else if (intento === 2) {
+      img.dataset['intento'] = '3';
+      img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar').replace(/\s+/g, ''));
+    } else if (intento === 3) {
+      img.dataset['intento'] = '4';
+      img.src = 'logo.png';
+    }
+  }
+
+  // MÚSICA DESDE public/musica.mp3
+  private inicializarMusicaPublic(): void {
+    if (this.audioMusicaFondo) return;
+    const audio = new Audio('./musica.mp3');
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.45;
+    audio.load();
+    this.audioMusicaFondo = audio;
+
+    const desbloquearEnPrimerToque = () => {
+      if (this.sonidoActivo && this.audioMusicaFondo && this.audioMusicaFondo.paused) {
+        this.audioMusicaFondo.play().catch(() => {});
+      }
+      document.removeEventListener('pointerdown', desbloquearEnPrimerToque);
+      document.removeEventListener('keydown', desbloquearEnPrimerToque);
+    };
+
+    document.addEventListener('pointerdown', desbloquearEnPrimerToque);
+    document.addEventListener('keydown', desbloquearEnPrimerToque);
+
+    if (this.sonidoActivo) {
+      this.audioMusicaFondo.play().catch(() => {});
+    }
+  }
+
+  private gestionarVisibilidadAudio(): void {
+    if (!this.audioMusicaFondo) return;
+    if (document.hidden) {
+      this.audioMusicaFondo.pause();
+    } else if (this.sonidoActivo) {
+      this.audioMusicaFondo.play().catch(() => {});
+    }
+  }
+
+  alternarSonido(): void {
+    if (!this.audioMusicaFondo) {
+      this.inicializarMusicaPublic();
+    }
+    const audio = this.audioMusicaFondo!;
+    if (audio.paused) {
+      this.sonidoActivo = true;
+      audio
+        .play()
+        .then(() => this.reproducirSonido())
+        .catch(() => {
+          audio.src = 'musica.mp3';
+          audio.load();
+          audio.play().catch(() => {});
+          this.sonidoActivo = false;
+        });
+    } else {
+      audio.pause();
+      this.sonidoActivo = false;
+    }
+  }
+
+  // PROGRESO DIDÁCTICO
+  actualizarProgresoRealPadres(datosFb?: any): void {
+    const tablasDom =
+      datosFb?.tablasDominadas || JSON.parse(localStorage.getItem('apilando_tablas_dominadas') || '[]');
+    const matComp = datosFb?.matematicasCompletados || [];
+    const ortComp =
+      datosFb?.ortografiaCompletados ||
+      JSON.parse(localStorage.getItem('apilando_ortografia_completados') || '[]');
+    const resumenPadres =
+      datosFb?.progresoPadres ||
+      JSON.parse(localStorage.getItem('apilando_progreso_padres') || 'null');
+
+    const tareasHechas = this.tareas.filter((t) => t.completada).length;
+    const pctMat =
+      resumenPadres?.porModulo?.matematicas?.porcentaje ||
+      Math.min(100, Math.round(((tablasDom.length + matComp.length + tareasHechas) / 15) * 100));
+    const pctLec =
+      resumenPadres?.porModulo?.lectura?.porcentaje ||
+      Number(localStorage.getItem('apilando_progreso_lectura') || 0);
+    const pctAmb =
+      resumenPadres?.porModulo?.ambiente?.porcentaje ||
+      Number(localStorage.getItem('apilando_progreso_ambiente') || 0);
+    const pctOrt =
+      resumenPadres?.porModulo?.ortografia?.porcentaje ||
+      Math.min(100, Math.round((ortComp.length / 15) * 100));
+
+    this.porcentajesAlumno = {
+      matematicas: pctMat,
+      lectura: pctLec,
+      ambiente: pctAmb,
+      ortografia: pctOrt
+    };
+
+    this.progresoMaterias = {
+      matematicas: Math.min(14, Math.round((pctMat / 100) * 14)),
+      lectura: Math.min(14, Math.round((pctLec / 100) * 14)),
+      ambiente: Math.min(14, Math.round((pctAmb / 100) * 14)),
+      ortografia: Math.min(14, Math.round((pctOrt / 100) * 14))
     };
   }
 
-  contarTestsCompletadosModulo(modulo: ModuloEvaluacion): number {
-    return modulo.tests.filter(t => this.testsCompletados.has(t.id)).length;
+  get porcentajeGlobalAlumno(): number {
+    const { matematicas, lectura, ambiente, ortografia } = this.porcentajesAlumno;
+    return Math.round((matematicas + lectura + ambiente + ortografia) / 4);
   }
 
-  volverAlPanel(): void {
-    this.router.navigate(['/panel']);
+  // PERSONALIZACIÓN
+  async actualizarNombreUsuario(nuevoNombre: string): Promise<void> {
+    this.nombreUsuario = nuevoNombre;
+    await this.guardarTodoEnFirebase();
+  }
+
+  async elegirAvatar(imagenUrl: string): Promise<void> {
+    this.avatarSeleccionado = imagenUrl;
+    this.reproducirSonido();
+    this.lanzarConfeti();
+    await this.guardarTodoEnFirebase();
+  }
+
+  async cambiarEdad(): Promise<void> {
+    await this.guardarTodoEnFirebase();
+  }
+
+  async cambiarTema(tema: 'rosa' | 'cielo' | 'menta' | 'lavanda'): Promise<void> {
+    this.temaPastel = tema;
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
+  }
+
+  estaInsigniaDesbloqueada(ins: InsigniaRacha): boolean {
+    return this.diasRacha >= ins.diasRequeridos;
+  }
+
+  get insigniasDesbloqueadasCount(): number {
+    return this.insigniasRacha.filter((i) => this.estaInsigniaDesbloqueada(i)).length;
+  }
+
+  abrirInsignias(): void {
+    this.modalInsigniasAbierto = true;
+    this.lanzarConfeti();
+  }
+
+  // TIENDITA VIRTUAL Y CLÓSET
+  get articulosDesbloqueados(): ArticuloTienda[] {
+    return this.catalogoTienda.filter((item) => item.comprado);
+  }
+
+  estaArticuloColocado(id: string): boolean {
+    return this.articulosColocados.some((c) => c.id === id);
+  }
+
+  get proximoArticuloDesbloqueable(): { item: ArticuloTienda; faltan: number } | null {
+    const pendientes = this.catalogoTienda
+      .filter((item) => !item.comprado)
+      .sort((a, b) => a.precio - b.precio);
+    if (pendientes.length === 0) return null;
+    const masCercano = pendientes[0];
+    const faltan = Math.max(0, masCercano.precio - this.puntos);
+    return { item: masCercano, faltan };
+  }
+
+  get articulosTiendaFiltrados(): ArticuloTienda[] {
+    return this.catalogoTienda.filter((item) => item.tipo === this.tabTiendaActiva);
+  }
+
+  async comprarArticulo(art: ArticuloTienda): Promise<void> {
+    if (art.comprado) {
+      if (this.estaArticuloColocado(art.id)) {
+        await this.quitarArticuloDelAvatar(art.id);
+      } else {
+        await this.colocarArticuloEnCentro(art);
+      }
+      return;
+    }
+
+    if (this.puntos >= art.precio) {
+      this.puntos -= art.precio;
+      art.comprado = true;
+      await this.colocarArticuloEnCentro(art);
+      this.tipoMensajeTienda = 'exito';
+      this.mensajeTienda = `🎉 ¡Compraste ${art.nombre}! Arrástralo sobre tu personaje para acomodarlo.`;
+      this.lanzarConfeti();
+      await this.guardarTodoEnFirebase();
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
+    } else {
+      this.tipoMensajeTienda = 'error';
+      this.mensajeTienda = `⚠️ ¡Te faltan ${art.precio - this.puntos} Pts para comprar ${art.nombre}! Completa tareas o juegos para ganar más puntos.`;
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
+    }
+  }
+
+  async colocarArticuloEnCentro(art: ArticuloTienda): Promise<void> {
+    const yaExiste = this.articulosColocados.find((c) => c.id === art.id);
+    if (!yaExiste) {
+      this.articulosColocados.push({
+        id: art.id,
+        nombre: art.nombre,
+        imagenUrl: art.imagenUrl,
+        xPercent: art.tipo === 'mascota' ? 76 : 50,
+        yPercent: art.tipo === 'mascota' ? 76 : 22,
+        tamanoPx: art.tipo === 'mascota' ? 76 : 72
+      });
+      await this.guardarTodoEnFirebase();
+    }
+    this.reproducirSonido();
+  }
+
+  async quitarArticuloDelAvatar(id: string): Promise<void> {
+    this.articulosColocados = this.articulosColocados.filter((item) => item.id !== id);
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
+  }
+
+  iniciarArrastreNuevo(art: ArticuloTienda): void {
+    this.articuloSiendoArrastrado = {
+      id: art.id,
+      nombre: art.nombre,
+      imagenUrl: art.imagenUrl,
+      esNuevoDesdeLista: true
+    };
+  }
+
+  iniciarArrastreColocado(col: ArticuloColocado): void {
+    this.articuloSiendoArrastrado = {
+      id: col.id,
+      nombre: col.nombre,
+      imagenUrl: col.imagenUrl,
+      esNuevoDesdeLista: false
+    };
+  }
+
+  permitirSoltarEnAvatar(event: DragEvent): void {
+    event.preventDefault();
+  }
+
+  async soltarEnEscenarioAvatar(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    if (!this.articuloSiendoArrastrado) return;
+
+    const contenedor = event.currentTarget as HTMLElement;
+    const rect = contenedor.getBoundingClientRect();
+    const xPercent = Math.min(92, Math.max(8, ((event.clientX - rect.left) / rect.width) * 100));
+    const yPercent = Math.min(92, Math.max(8, ((event.clientY - rect.top) / rect.height) * 100));
+
+    const existente = this.articulosColocados.find((c) => c.id === this.articuloSiendoArrastrado!.id);
+    if (existente) {
+      existente.xPercent = Math.round(xPercent);
+      existente.yPercent = Math.round(yPercent);
+    } else {
+      this.articulosColocados.push({
+        id: this.articuloSiendoArrastrado.id,
+        nombre: this.articuloSiendoArrastrado.nombre,
+        imagenUrl: this.articuloSiendoArrastrado.imagenUrl,
+        xPercent: Math.round(xPercent);
+        yPercent: Math.round(yPercent),
+        tamanoPx: 74
+      });
+    }
+
+    this.articuloSiendoArrastrado = null;
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
+  }
+
+  // TABLÓN DE TAREAS (10 PTS CADA UNA Y RENOVACIÓN AUTOMÁTICA)
+  async crearTareaPropia(): Promise<void> {
+    const titulo = this.nuevaTareaTitulo.trim();
+    if (!titulo) return;
+
+    const nueva: TareaPanel = {
+      id: 'custom_' + Date.now(),
+      titulo,
+      materia: this.nuevaTareaMateria || 'Mi Tarea',
+      icono: '🌟',
+      puntos: 10,
+      importancia: this.nuevaTareaImportancia,
+      fechaProgramada: this.nuevaTareaFecha || this.firebaseService.obtenerFechaHoyISO(),
+      horaProgramada: this.nuevaTareaHora || '16:00',
+      esPersonalizada: true,
+      completada: false
+    };
+
+    this.tareas.unshift(nueva);
+    this.nuevaTareaTitulo = '';
+    this.mostrarFormularioNuevaTarea = false;
+    this.lanzarConfeti();
+    await this.guardarTodoEnFirebase();
+  }
+
+  async eliminarTareaPropia(id: string, event: Event): Promise<void> {
+    event.stopPropagation();
+    this.tareas = this.tareas.filter((t) => t.id !== id);
+    await this.guardarTodoEnFirebase();
+  }
+
+  get tareasOrdenadas(): TareaPanel[] {
+    const peso = { Alta: 3, Media: 2, Baja: 1 };
+    return [...this.tareas].sort((a, b) => {
+      if (this.ordenTareas === 'importancia') {
+        return peso[b.importancia] - peso[a.importancia];
+      }
+      if (this.ordenTareas === 'fecha') {
+        return `${a.fechaProgramada} ${a.horaProgramada}`.localeCompare(
+          `${b.fechaProgramada} ${b.horaProgramada}`
+        );
+      }
+      return b.puntos - a.puntos;
+    });
+  }
+
+  get tareasCompletadasCount(): number {
+    return this.tareas.filter((t) => t.completada).length;
+  }
+
+  async renovarTareasNuevas(): Promise<void> {
+    this.rondaTareasNumero += 1;
+    const customPendientes = this.tareas.filter((t) => t.esPersonalizada && !t.completada);
+    this.tareas = [...customPendientes, ...this.generarListaTareasDia(this.rondaTareasNumero)];
+    this.lanzarConfeti();
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
+  }
+
+  async alternarTarea(tarea: TareaPanel): Promise<void> {
+    tarea.completada = !tarea.completada;
+    const valorTarea = 10;
+
+    if (tarea.completada) {
+      this.lanzarConfeti();
+      this.reproducirSonido();
+      const actualizado = await this.firebaseService.registrarActividadCompletada(valorTarea);
+      if (actualizado) {
+        this.puntos = actualizado.puntos;
+        this.diasRacha = actualizado.racha;
+        this.protectoresRacha = actualizado.protectoresRacha;
+        this.actividadesParaProtector = actualizado.actividadesCompletadasCount;
+      } else {
+        this.puntos += valorTarea;
+        this.actividadesParaProtector += 1;
+      }
+    } else {
+      this.puntos = Math.max(0, this.puntos - valorTarea);
+      this.actividadesParaProtector = Math.max(0, this.actividadesParaProtector - 1);
+    }
+
+    if (this.tareas.length > 0 && this.tareas.every((t) => t.completada)) {
+      setTimeout(async () => {
+        await this.renovarTareasNuevas();
+        this.cdr.detectChanges();
+      }, 900);
+    }
+
+    this.actualizarProgresoRealPadres();
+    await this.guardarTodoEnFirebase();
+  }
+
+  // PADRES Y TUTORES + TEMPORIZADOR + CIERRE DE SESIÓN SEGURO
+  abrirModalPadres(): void {
+    this.actualizarProgresoRealPadres();
+    this.generarRetoMatematicoPadres();
+    this.padresVerificado = false;
+    this.modalPadresAbierto = true;
+  }
+
+  private generarRetoMatematicoPadres(): void {
+    this.numA = Math.floor(Math.random() * 40) + 15;
+    this.numB = Math.floor(Math.random() * 35) + 12;
+    this.respuestaVerificacionInput = null;
+    this.errorVerificacion = '';
+    this.respuestaDesbloqueoTiempo = null;
+    this.errorDesbloqueoTiempo = '';
+  }
+
+  verificarAccesoPadres(): void {
+    if (Number(this.respuestaVerificacionInput) === this.numA + this.numB) {
+      this.padresVerificado = true;
+      this.errorVerificacion = '';
+    } else {
+      this.errorVerificacion = 'Resultado incorrecto. Intenta de nuevo.';
+    }
+  }
+
+  async guardarAjustesPadres(): Promise<void> {
+    const minutos = Math.max(1, Number(this.minutosLimitePantalla) || 30);
+    this.minutosLimitePantalla = minutos;
+    this.segundosRestantes = minutos * 60;
+    this.pantallaBloqueadaPorTiempo = false;
+    this.mensajeGuardadoPadres = `Límite actualizado a ${minutos} minutos y guardado en Firebase.`;
+    await this.usoApp.actualizarLimiteDesdePadres(minutos);
+    await this.guardarTodoEnFirebase();
+    setTimeout(() => (this.mensajeGuardadoPadres = ''), 2500);
+  }
+
+  async cerrarSesionSegura(): Promise<void> {
+    if (this.audioMusicaFondo) {
+      this.audioMusicaFondo.pause();
+    }
+    this.usoApp.detenerMonitoreo();
+    await this.firebaseService.cerrarSesion();
+    this.modalPadresAbierto = false;
+    this.modalPrivacidadAbierto = false;
+    this.router.navigate(['/login']);
+  }
+
+  get tiempoFormateado(): string {
+    const min = Math.floor(this.segundosRestantes / 60);
+    const seg = this.segundosRestantes % 60;
+    return `${min}:${seg < 10 ? '0' : ''}${seg}`;
+  }
+
+  async desbloquearTiempoExtra(): Promise<void> {
+    if (Number(this.respuestaDesbloqueoTiempo) === this.numA + this.numB) {
+      this.pantallaBloqueadaPorTiempo = false;
+      this.segundosRestantes = this.minutosLimitePantalla * 60;
+      this.errorDesbloqueoTiempo = '';
+      await this.usoApp.actualizarLimiteDesdePadres(this.minutosLimitePantalla);
+      await this.guardarTodoEnFirebase();
+    } else {
+      this.errorDesbloqueoTiempo = 'Operación incorrecta. Solo el tutor puede ampliar el tiempo.';
+    }
+  }
+
+  get tipsVisibles(): TipFamiliar[] {
+    return this.bancoTipsFamilia.slice(this.indiceInicioTips, this.indiceInicioTips + 5);
+  }
+
+  rotarTipsFamilia(): void {
+    this.indiceInicioTips = this.indiceInicioTips === 0 ? 5 : 0;
+  }
+
+  navegarA(ruta: string): void {
+    this.reproducirSonido();
+    this.router.navigate([ruta]);
+  }
+
+  reproducirSonido(): void {
+    if (!this.sonidoActivo) return;
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch {}
+  }
+
+  lanzarConfeti(): void {
+    const confettiFn = (window as any).confetti;
+    if (typeof confettiFn === 'function') {
+      confettiFn({ particleCount: 80, spread: 65, origin: { y: 0.6 } });
+      return;
+    }
+    const colores = ['#f9a8d4', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'];
+    for (let i = 0; i < 36; i++) {
+      const pieza = document.createElement('div');
+      pieza.style.position = 'fixed';
+      pieza.style.left = `${Math.random() * 100}vw`;
+      pieza.style.top = '-12px';
+      pieza.style.width = '10px';
+      pieza.style.height = '10px';
+      pieza.style.borderRadius = i % 2 === 0 ? '50%' : '2px';
+      pieza.style.backgroundColor = colores[i % colores.length];
+      pieza.style.zIndex = '99999';
+      pieza.style.pointerEvents = 'none';
+      pieza.style.transition = 'transform 1.6s ease-out, opacity 1.6s ease-out';
+      document.body.appendChild(pieza);
+      requestAnimationFrame(() => {
+        const xDesvio = (Math.random() - 0.5) * 200;
+        pieza.style.transform = `translate(${xDesvio}px, 100vh) rotate(${Math.random() * 720}deg)`;
+        pieza.style.opacity = '0';
+      });
+      setTimeout(() => pieza.remove(), 1700);
+    }
   }
 }

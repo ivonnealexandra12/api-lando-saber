@@ -1,8 +1,11 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Unsubscribe } from 'firebase/firestore';
+import { Subscription } from 'rxjs';
 import { FirebaseService } from '../../services/firebase.service';
+import { UsoAppService } from '../../services/uso-app.service';
 
 export type TipoArticuloTienda = 'accesorio' | 'mascota' | 'premium';
 
@@ -42,6 +45,7 @@ export interface InsigniaRacha {
   icono: string;
   nombre: string;
   diasRequeridos: number;
+  puntosRequeridos?: number;
   descripcion: string;
 }
 
@@ -62,12 +66,17 @@ export interface TipFamiliar {
 export class Panel implements OnInit, OnDestroy {
   private router = inject(Router);
   private firebaseService = inject(FirebaseService);
+  private usoApp = inject(UsoAppService);
+  private cdr = inject(ChangeDetectorRef);
+  private unsubRealtime: Unsubscribe | null = null;
+  private subs: Subscription[] = [];
 
   articuloArrastrandoMovil: ArticuloColocado | null = null;
   private contenedorVestidorRef: HTMLElement | null = null;
 
   iniciarArrastreTactil(event: PointerEvent, col: ArticuloColocado): void {
     event.stopPropagation();
+    event.preventDefault();
     this.articuloArrastrandoMovil = col;
     const elemento = event.currentTarget as HTMLElement;
     this.contenedorVestidorRef = elemento.parentElement;
@@ -158,6 +167,7 @@ export class Panel implements OnInit, OnDestroy {
   modalTienditaAbierto: boolean = false;
   tabTiendaActiva: TipoArticuloTienda = 'accesorio';
   mensajeTienda: string = '';
+  tipoMensajeTienda: 'exito' | 'error' = 'exito';
   modalConfigAbierto: boolean = false;
   modalPrivacidadAbierto: boolean = false;
   temaPastel: 'rosa' | 'cielo' | 'menta' | 'lavanda' = 'menta';
@@ -168,9 +178,9 @@ export class Panel implements OnInit, OnDestroy {
   private manejadorVisibilidad = () => this.gestionarVisibilidadAudio();
 
   insigniasRacha: InsigniaRacha[] = [
-    { id: 'r1', icono: '✨', nombre: 'Chispa Inicial', diasRequeridos: 1, descripcion: '¡Comenzaste tu aventura con 1 día de racha!' },
-    { id: 'r2', icono: '⭐', nombre: 'Doble Estrella', diasRequeridos: 2, descripcion: 'Mantén tu estudio activo 2 días seguidos.' },
-    { id: 'r3', icono: '🔥', nombre: 'Llama Constante', diasRequeridos: 3, descripcion: '3 días seguidos practicando y desbloquea Leyendas.' },
+    { id: 'r1', icono: '⭐', nombre: 'Chispa Inicial', diasRequeridos: 1, descripcion: '¡Comenzaste tu aventura con 1 día de racha!' },
+    { id: 'r2', icono: '🌟', nombre: 'Doble Estrella', diasRequeridos: 2, descripcion: 'Mantén tu estudio activo 2 días seguidos.' },
+    { id: 'r3', icono: '🔥', nombre: 'Llama Constante', diasRequeridos: 3, descripcion: '3 días seguidos practicando y desbloquea Retos Premium.' },
     { id: 'r4', icono: '🧭', nombre: 'Explorador Imparable', diasRequeridos: 5, descripcion: '5 días consecutivos completando retos.' },
     { id: 'r5', icono: '👑', nombre: 'Corona Semanal', diasRequeridos: 7, descripcion: '¡Una semana entera de 7 días sin fallar!' },
     { id: 'r6', icono: '💡', nombre: 'Mente Brillante', diasRequeridos: 10, descripcion: '10 días seguidos aprendiendo cada día.' },
@@ -178,7 +188,7 @@ export class Panel implements OnInit, OnDestroy {
     { id: 'r8', icono: '🏆', nombre: 'Campeón Supremo', diasRequeridos: 30, descripcion: '¡30 días de racha extraordinaria!' }
   ];
 
-  // Padres y Tutores + Temporizador real de pantalla
+  // Padres y Tutores + Temporizador sincronizado con UsoAppService
   modalPadresAbierto: boolean = false;
   padresVerificado: boolean = false;
   numA: number = 45;
@@ -190,9 +200,6 @@ export class Panel implements OnInit, OnDestroy {
   pantallaBloqueadaPorTiempo: boolean = false;
   respuestaDesbloqueoTiempo: number | null = null;
   errorDesbloqueoTiempo: string = '';
-  private intervaloTemporizador: any;
-  private contadorSyncTiempo: number = 0;
-
   metaFamiliarSemana: string = 'Completar 1 examen diario antes de jugar.';
   mensajeGuardadoPadres: string = '';
 
@@ -216,14 +223,14 @@ export class Panel implements OnInit, OnDestroy {
     { emoji: '✉️', titulo: 'Carta Secreta sin Faltas', duracion: '15 min', descripcion: 'Escríbanse notas ocultas cuidando acentos y mayúsculas para buscarlas.' },
     { emoji: '🌱', titulo: 'Riego y Bitácora de Plantas', duracion: '15 min', descripcion: 'Cuiden una planta de casa y anoten en una libreta cuánto crece cada semana.' },
     { emoji: '🛒', titulo: 'El Súper en Casa', duracion: '20 min', descripcion: 'Etiqueten productos con precios y practiquen sumas, restas y cambio.' },
-    { emoji: '🎭', titulo: 'Lectura Dramatizada', duracion: '25 min', descripcion: 'Lean un cuento turnándose las voces de cada personaje.' },
+    { emoji: '📖', titulo: 'Lectura Dramatizada', duracion: '25 min', descripcion: 'Lean un cuento turnándose las voces de cada personaje.' },
     { emoji: '♻️', titulo: 'Detective del Reciclaje', duracion: '15 min', descripcion: 'Clasifiquen juntos los envases limpios de la cocina.' },
     { emoji: '🧩', titulo: 'Rompecabezas Cronometrado', duracion: '20 min', descripcion: 'Armen juntos un rompecabezas trabajando en equipo.' },
     { emoji: '🎨', titulo: 'Museo en la Sala', duracion: '30 min', descripcion: 'Dibujen su animal favorito y expliquen dónde vive y qué come.' },
     { emoji: '💛', titulo: 'Círculo de Gratitud', duracion: '10 min', descripcion: 'Compartan antes de dormir 3 cosas buenas que aprendieron hoy.' }
   ];
-
   indiceInicioTips: number = 0;
+
   ordenTareas: 'importancia' | 'fecha' | 'puntos' = 'importancia';
   mostrarFormularioNuevaTarea: boolean = false;
   nuevaTareaTitulo: string = '';
@@ -231,81 +238,88 @@ export class Panel implements OnInit, OnDestroy {
   nuevaTareaImportancia: 'Alta' | 'Media' | 'Baja' = 'Alta';
   nuevaTareaFecha: string = this.firebaseService.obtenerFechaHoyISO();
   nuevaTareaHora: string = '16:00';
+  rondaTareasNumero: number = 1;
 
-  tareas: TareaPanel[] = [
-    {
-      id: 't1',
-      titulo: 'Leer "Los tres cerditos" y responder el quiz',
-      materia: 'Lectura',
-      icono: '📚',
-      puntos: 30,
-      importancia: 'Alta',
-      fechaProgramada: this.firebaseService.obtenerFechaHoyISO(),
-      horaProgramada: '15:00',
-      esPersonalizada: false,
-      completada: false
-    },
-    {
-      id: 't2',
-      titulo: 'Practicar la Tabla del 2 en Matemáticas',
-      materia: 'Matemáticas',
-      icono: '🔢',
-      puntos: 40,
-      importancia: 'Alta',
-      fechaProgramada: this.firebaseService.obtenerFechaHoyISO(),
-      horaProgramada: '16:30',
-      esPersonalizada: false,
-      completada: false
-    },
-    {
-      id: 't3',
-      titulo: 'Clasificar 5 objetos en Limpieza del Bosque',
-      materia: 'Medio Ambiente',
-      icono: '🌱',
-      puntos: 35,
-      importancia: 'Media',
-      fechaProgramada: this.firebaseService.obtenerFechaHoyISO(),
-      horaProgramada: '11:00',
-      esPersonalizada: false,
-      completada: false
-    },
-    {
-      id: 't4',
-      titulo: 'Completar un juego de Ortografía y Escritura',
-      materia: 'Ortografía y Escritura',
-      icono: '✏️',
-      puntos: 25,
-      importancia: 'Media',
-      fechaProgramada: this.firebaseService.obtenerFechaHoyISO(),
-      horaProgramada: '17:00',
-      esPersonalizada: false,
-      completada: false
-    },
-    {
-      id: 't5',
-      titulo: 'Realizar una evaluación en Evaluaciones',
-      materia: 'Evaluaciones',
-      icono: '📝',
-      puntos: 20,
-      importancia: 'Baja',
-      fechaProgramada: this.firebaseService.obtenerFechaHoyISO(),
-      horaProgramada: '10:00',
-      esPersonalizada: false,
-      completada: false
-    }
+  private bancoMisionesRotativas = [
+    [
+      { id: 't1', titulo: 'Leer una historia y responder su quiz', materia: 'Lectura', icono: '📚', importancia: 'Alta' as const, horaProgramada: '15:00' },
+      { id: 't2', titulo: 'Practicar una tabla de multiplicar en Matemáticas', materia: 'Matemáticas', icono: '🧮', importancia: 'Alta' as const, horaProgramada: '16:30' },
+      { id: 't3', titulo: 'Completar un reto de Medio Ambiente', materia: 'Medio Ambiente', icono: '🌱', importancia: 'Media' as const, horaProgramada: '11:00' },
+      { id: 't4', titulo: 'Resolver un juego de Ortografía y Escritura', materia: 'Ortografía y Escritura', icono: '✏️', importancia: 'Media' as const, horaProgramada: '17:00' },
+      { id: 't5', titulo: 'Realizar una evaluación diagnóstica', materia: 'Evaluaciones', icono: '🎯', importancia: 'Baja' as const, horaProgramada: '10:00' }
+    ],
+    [
+      { id: 't6', titulo: 'Dominar la Tabla del 3 o del 4 en Matemáticas', materia: 'Matemáticas', icono: '🚀', importancia: 'Alta' as const, horaProgramada: '15:30' },
+      { id: 't7', titulo: 'Descubrir una fábula o leyenda nueva en Lectura', materia: 'Lectura', icono: '📖', importancia: 'Alta' as const, horaProgramada: '16:00' },
+      { id: 't8', titulo: 'Practicar acentos y palabras con B/V', materia: 'Ortografía y Escritura', icono: '📝', importancia: 'Media' as const, horaProgramada: '17:30' },
+      { id: 't9', titulo: 'Explorar una manualidad ecológica en Ambiente', materia: 'Medio Ambiente', icono: '🌍', importancia: 'Media' as const, horaProgramada: '12:00' },
+      { id: 't10', titulo: 'Superar un nuevo examen en Evaluaciones', materia: 'Evaluaciones', icono: '🏅', importancia: 'Baja' as const, horaProgramada: '18:00' }
+    ],
+    [
+      { id: 't11', titulo: 'Aceptar el Reto Supremo de Tablas (2 al 10)', materia: 'Matemáticas', icono: '⚡', importancia: 'Alta' as const, horaProgramada: '15:00' },
+      { id: 't12', titulo: 'Completar 15 ejercicios de un tema de Matemáticas', materia: 'Matemáticas', icono: '🔢', importancia: 'Alta' as const, horaProgramada: '16:15' },
+      { id: 't13', titulo: 'Leer un poema y completar su actividad', materia: 'Lectura', icono: '🎭', importancia: 'Media' as const, horaProgramada: '17:00' },
+      { id: 't14', titulo: 'Completar 2 juegos seguidos de Ortografía', materia: 'Ortografía y Escritura', icono: '🌟', importancia: 'Media' as const, horaProgramada: '18:00' },
+      { id: 't15', titulo: 'Cuidar el planeta en Medio Ambiente', materia: 'Medio Ambiente', icono: '♻️', importancia: 'Baja' as const, horaProgramada: '11:30' }
+    ]
   ];
+
+  tareas: TareaPanel[] = this.generarListaTareasDia(0);
+
+  private generarListaTareasDia(indiceRonda: number): TareaPanel[] {
+    const hoy = this.firebaseService.obtenerFechaHoyISO();
+    const grupo = this.bancoMisionesRotativas[indiceRonda % this.bancoMisionesRotativas.length];
+    return grupo.map((m) => ({
+      ...m,
+      puntos: 10,
+      fechaProgramada: hoy,
+      esPersonalizada: false,
+      completada: false
+    }));
+  }
+
+  get actividadesPremiumDesbloqueadas(): boolean {
+    return (
+      this.diasRacha >= 3 ||
+      this.puntos >= 150 ||
+      this.articulosDesbloqueados.some((a) => a.tipo === 'premium')
+    );
+  }
 
   async ngOnInit(): Promise<void> {
     this.pantallaBloqueadaPorTiempo = false;
+
+    // Suscripciones reactivas para actualizar ⭐ Pts, 🔥 Racha y reloj al instante
+    this.subs.push(
+      this.firebaseService.puntos$.subscribe((pts) => {
+        this.puntos = pts;
+        this.cdr.detectChanges();
+      }),
+      this.firebaseService.racha$.subscribe((racha) => {
+        this.diasRacha = racha;
+        this.cdr.detectChanges();
+      }),
+      this.usoApp.segundosRestantes$.subscribe((segs) => {
+        this.segundosRestantes = segs;
+        this.cdr.detectChanges();
+      })
+    );
+
     await this.cargarYSincronizarFirebase();
-    this.iniciarTemporizadorPantalla();
+
+    this.unsubRealtime = this.firebaseService.escucharDatosUsuario((datosFb) => {
+      this.aplicarDatosDesdeFirebase(datosFb);
+      this.cdr.detectChanges();
+    });
+
     this.inicializarMusicaPublic();
     document.addEventListener('visibilitychange', this.manejadorVisibilidad);
   }
 
   ngOnDestroy(): void {
-    if (this.intervaloTemporizador) {
-      clearInterval(this.intervaloTemporizador);
+    this.subs.forEach((s) => s.unsubscribe());
+    if (this.unsubRealtime) {
+      this.unsubRealtime();
     }
     document.removeEventListener('visibilitychange', this.manejadorVisibilidad);
     if (this.audioMusicaFondo) {
@@ -313,61 +327,77 @@ export class Panel implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================================
-  // 1. CARGA Y SINCRONIZACIÓN REAL CON FIREBASE FIRESTORE
-  // =========================================================
+  private aplicarDatosDesdeFirebase(datosFb: any): void {
+    if (!datosFb) return;
+    this.nombreUsuario = datosFb.nombre || 'Estudiante';
+    this.edadNino = Number(datosFb.edad ?? 7);
+    this.puntos = Number(datosFb.puntos ?? 0);
+    this.protectoresRacha = Number(datosFb.protectoresRacha ?? 0);
+    this.actividadesParaProtector = Number(datosFb.actividadesCompletadasCount ?? 0);
+    this.diasRacha = Number(datosFb.racha ?? datosFb.rachaDias ?? this.diasRacha);
+
+    if (datosFb.avatarSeleccionado) {
+      this.avatarSeleccionado = datosFb.avatarSeleccionado.replace(/^\//, '');
+    }
+    if (datosFb.temaPastel) {
+      this.temaPastel = datosFb.temaPastel;
+    }
+    if (datosFb.metaFamiliarSemana) {
+      this.metaFamiliarSemana = datosFb.metaFamiliarSemana;
+    }
+
+    const idsComprados: string[] = Array.from(
+      new Set<string>([
+        ...(Array.isArray(datosFb.desbloqueados) ? datosFb.desbloqueados : []),
+        ...(Array.isArray(datosFb.comprasIds) ? datosFb.comprasIds : [])
+      ])
+    );
+
+    this.catalogoTienda.forEach((item) => {
+      item.comprado = idsComprados.includes(item.id);
+    });
+
+    if (Array.isArray(datosFb.articulosColocados)) {
+      this.articulosColocados = datosFb.articulosColocados;
+    }
+
+    if (Array.isArray(datosFb.tareasDiaLista) && datosFb.tareasDiaLista.length > 0) {
+      this.tareas = datosFb.tareasDiaLista.map((t: any) => ({ ...t, puntos: 10 }));
+    }
+
+    this.actualizarProgresoRealPadres(datosFb);
+  }
+
   private async cargarYSincronizarFirebase(): Promise<void> {
     const hoy = this.firebaseService.obtenerFechaHoyISO();
     const datosFb: any = await this.firebaseService.obtenerDatosUsuario();
 
     if (datosFb) {
-      this.nombreUsuario = datosFb.nombre || 'Estudiante';
-      this.edadNino = Number(datosFb.edad ?? 7);
-      this.puntos = Number(datosFb.puntos ?? 0);
-      this.protectoresRacha = Number(datosFb.protectoresRacha ?? 0);
-      this.actividadesParaProtector = Number(datosFb.actividadesCompletadasCount ?? 0);
+      this.aplicarDatosDesdeFirebase(datosFb);
 
-      if (datosFb.avatarSeleccionado) {
-        this.avatarSeleccionado = datosFb.avatarSeleccionado.replace(/^\//, '');
-      }
-      if (datosFb.temaPastel) {
-        this.temaPastel = datosFb.temaPastel;
-      }
-      if (datosFb.metaFamiliarSemana) {
-        this.metaFamiliarSemana = datosFb.metaFamiliarSemana;
-      }
-
-      const idsComprados: string[] = Array.isArray(datosFb.desbloqueados) ? datosFb.desbloqueados : [];
-      this.catalogoTienda.forEach(item => {
-        item.comprado = idsComprados.includes(item.id);
-      });
-
-      if (Array.isArray(datosFb.articulosColocados)) {
-        this.articulosColocados = datosFb.articulosColocados;
-      }
-      if (Array.isArray(datosFb.tareasPersonalizadas)) {
-        this.tareas = [...datosFb.tareasPersonalizadas, ...this.tareas];
-      }
-      if (Array.isArray(datosFb.tareasCompletadasIds)) {
-        const compSet = new Set<string>(datosFb.tareasCompletadasIds);
-        this.tareas.forEach(t => {
-          if (compSet.has(t.id)) t.completada = true;
+      if (
+        datosFb.tareasDiaFecha !== hoy ||
+        !Array.isArray(datosFb.tareasDiaLista) ||
+        datosFb.tareasDiaLista.length === 0
+      ) {
+        const custom = Array.isArray(datosFb.tareasPersonalizadas)
+          ? datosFb.tareasPersonalizadas.map((t: any) => ({
+              ...t,
+              puntos: 10,
+              completada: false,
+              fechaProgramada: hoy
+            }))
+          : [];
+        this.tareas = [...custom, ...this.generarListaTareasDia(0)];
+        await this.firebaseService.actualizarDatosUsuario({
+          tareasDiaFecha: hoy,
+          tareasDiaLista: this.tareas,
+          tareasCompletadasIds: []
         });
       }
 
       if (typeof datosFb.minutosLimitePantalla === 'number' && datosFb.minutosLimitePantalla > 0) {
         this.minutosLimitePantalla = datosFb.minutosLimitePantalla;
-      }
-
-      if (datosFb.fechaTiempoRestante === hoy && typeof datosFb.tiempoRestanteSegundos === 'number') {
-        this.segundosRestantes = Math.max(0, datosFb.tiempoRestanteSegundos);
-        if (this.segundosRestantes === 0) {
-          this.generarRetoMatematicoPadres();
-          this.pantallaBloqueadaPorTiempo = true;
-        }
-      } else {
-        this.segundosRestantes = this.minutosLimitePantalla * 60;
-        this.pantallaBloqueadaPorTiempo = false;
       }
 
       const estadoRacha = await this.firebaseService.verificarYDescontarRacha(datosFb);
@@ -381,18 +411,19 @@ export class Panel implements OnInit, OnDestroy {
       this.diasRacha = 0;
       this.protectoresRacha = 0;
       this.segundosRestantes = this.minutosLimitePantalla * 60;
-      this.pantallaBloqueadaPorTiempo = false;
+      this.tareas = this.generarListaTareasDia(0);
       await this.guardarTodoEnFirebase(hoy);
     }
 
     this.actualizarProgresoRealPadres(datosFb);
+    this.cdr.detectChanges();
   }
 
   private async guardarTodoEnFirebase(fechaTiempo?: string): Promise<void> {
     const hoy = fechaTiempo || this.firebaseService.obtenerFechaHoyISO();
-    const idsComprados = this.catalogoTienda.filter(i => i.comprado).map(i => i.id);
-    const tareasCustom = this.tareas.filter(t => t.esPersonalizada);
-    const tareasCompIds = this.tareas.filter(t => t.completada).map(t => t.id);
+    const idsComprados = this.catalogoTienda.filter((i) => i.comprado).map((i) => i.id);
+    const tareasCustom = this.tareas.filter((t) => t.esPersonalizada);
+    const tareasCompIds = this.tareas.filter((t) => t.completada).map((t) => t.id);
 
     await this.firebaseService.actualizarDatosUsuario({
       nombre: this.nombreUsuario.trim() || 'Estudiante',
@@ -404,25 +435,27 @@ export class Panel implements OnInit, OnDestroy {
       actividadesCompletadasCount: this.actividadesParaProtector,
       avatarSeleccionado: this.avatarSeleccionado,
       desbloqueados: idsComprados,
+      comprasIds: idsComprados,
       tiempoRestanteSegundos: this.segundosRestantes,
       fechaTiempoRestante: hoy,
       temaPastel: this.temaPastel,
       articulosColocados: this.articulosColocados,
       tareasPersonalizadas: tareasCustom,
       tareasCompletadasIds: tareasCompIds,
+      tareasDiaFecha: hoy,
+      tareasDiaLista: this.tareas,
       minutosLimitePantalla: this.minutosLimitePantalla,
       metaFamiliarSemana: this.metaFamiliarSemana
     });
   }
 
-  // =========================================================
-  // 2. PROTECTOR DE RACHA
-  // =========================================================
+  // PROTECTOR DE RACHA
   async comprarProtectorRacha(): Promise<void> {
     const costo = 1000;
     if (this.puntos < costo) {
-      this.mensajeTienda = `Necesitas ${costo} Pts para comprar un Protector de Racha (te faltan ${costo - this.puntos} Pts).`;
-      setTimeout(() => (this.mensajeTienda = ''), 3000);
+      this.tipoMensajeTienda = 'error';
+      this.mensajeTienda = `⚠️ Te faltan ${costo - this.puntos} Pts para comprar un Protector de Racha (cuesta ${costo} Pts).`;
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
       return;
     }
 
@@ -430,6 +463,7 @@ export class Panel implements OnInit, OnDestroy {
     this.protectoresRacha += 1;
     this.lanzarConfeti();
     this.reproducirSonido();
+    this.tipoMensajeTienda = 'exito';
     this.mensajeTienda = '🛡️ ¡Protector de Racha desbloqueado y guardado!';
     setTimeout(() => (this.mensajeTienda = ''), 3000);
     await this.guardarTodoEnFirebase();
@@ -446,9 +480,7 @@ export class Panel implements OnInit, OnDestroy {
     await this.guardarTodoEnFirebase();
   }
 
-  // =========================================================
-  // 3. IMÁGENES DESDE /public
-  // =========================================================
+  // IMÁGENES DESDE /public
   obtenerUrlPublic(ruta: string): string {
     const limpia = ruta.replace(/^\//, '');
     return encodeURI(limpia);
@@ -458,7 +490,6 @@ export class Panel implements OnInit, OnDestroy {
     const img = event.target as HTMLImageElement;
     const intento = Number(img.dataset['intento'] || '0');
     const limpia = rutaOriginal.replace(/^\//, '');
-
     if (intento === 0) {
       img.dataset['intento'] = '1';
       img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar '));
@@ -474,12 +505,9 @@ export class Panel implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================================
-  // 4. MÚSICA DESDE public/musica.mp3 (WEB Y ANDROID APK)
-  // =========================================================
+  // MÚSICA DESDE public/musica.mp3
   private inicializarMusicaPublic(): void {
     if (this.audioMusicaFondo) return;
-
     const audio = new Audio('./musica.mp3');
     audio.loop = true;
     audio.preload = 'auto';
@@ -499,9 +527,7 @@ export class Panel implements OnInit, OnDestroy {
     document.addEventListener('keydown', desbloquearEnPrimerToque);
 
     if (this.sonidoActivo) {
-      this.audioMusicaFondo.play().catch(() => {
-        // El navegador espera el primer clic/toque para iniciar el audio
-      });
+      this.audioMusicaFondo.play().catch(() => {});
     }
   }
 
@@ -518,43 +544,40 @@ export class Panel implements OnInit, OnDestroy {
     if (!this.audioMusicaFondo) {
       this.inicializarMusicaPublic();
     }
-
     const audio = this.audioMusicaFondo!;
     if (audio.paused) {
       this.sonidoActivo = true;
       audio
         .play()
-        .then(() => {
-          this.reproducirSonido();
-        })
+        .then(() => this.reproducirSonido())
         .catch(() => {
-          // Respaldo con ruta sin './' en caso de servidor estático estricto
           audio.src = 'musica.mp3';
           audio.load();
-          audio.play().catch(err => console.error('Error reproduciendo public/musica.mp3:', err));
+          audio.play().catch(() => {});
+          this.sonidoActivo = false;
         });
     } else {
-      this.sonidoActivo = false;
       audio.pause();
+      this.sonidoActivo = false;
     }
   }
 
-  // =========================================================
-  // 5. PROGRESO DIDÁCTICO DEL ALUMNO Y RUTA VISUAL
-  // =========================================================
+  // PROGRESO DIDÁCTICO
   actualizarProgresoRealPadres(datosFb?: any): void {
-    const tablasDom = JSON.parse(localStorage.getItem('apilando_tablas_dominadas') || '[]');
+    const tablasDom =
+      datosFb?.tablasDominadas || JSON.parse(localStorage.getItem('apilando_tablas_dominadas') || '[]');
+    const matComp = datosFb?.matematicasCompletados || [];
     const ortComp =
       datosFb?.ortografiaCompletados ||
       JSON.parse(localStorage.getItem('apilando_ortografia_completados') || '[]');
     const resumenPadres =
       datosFb?.progresoPadres ||
       JSON.parse(localStorage.getItem('apilando_progreso_padres') || 'null');
-    const tareasHechas = this.tareas.filter(t => t.completada).length;
 
+    const tareasHechas = this.tareas.filter((t) => t.completada).length;
     const pctMat =
       resumenPadres?.porModulo?.matematicas?.porcentaje ||
-      Math.min(100, Math.round(((tablasDom.length + tareasHechas) / 14) * 100));
+      Math.min(100, Math.round(((tablasDom.length + matComp.length + tareasHechas) / 15) * 100));
     const pctLec =
       resumenPadres?.porModulo?.lectura?.porcentaje ||
       Number(localStorage.getItem('apilando_progreso_lectura') || 0);
@@ -585,9 +608,7 @@ export class Panel implements OnInit, OnDestroy {
     return Math.round((matematicas + lectura + ambiente + ortografia) / 4);
   }
 
-  // =========================================================
-  // 6. PERSONALIZACIÓN DE AVATAR, NOMBRE, EDAD Y TEMA
-  // =========================================================
+  // PERSONALIZACIÓN
   async actualizarNombreUsuario(nuevoNombre: string): Promise<void> {
     this.nombreUsuario = nuevoNombre;
     await this.guardarTodoEnFirebase();
@@ -615,7 +636,7 @@ export class Panel implements OnInit, OnDestroy {
   }
 
   get insigniasDesbloqueadasCount(): number {
-    return this.insigniasRacha.filter(i => this.estaInsigniaDesbloqueada(i)).length;
+    return this.insigniasRacha.filter((i) => this.estaInsigniaDesbloqueada(i)).length;
   }
 
   abrirInsignias(): void {
@@ -623,16 +644,18 @@ export class Panel implements OnInit, OnDestroy {
     this.lanzarConfeti();
   }
 
-  // =========================================================
-  // 7. TIENDITA VIRTUAL Y CLOSET
-  // =========================================================
+  // TIENDITA VIRTUAL Y CLÓSET
   get articulosDesbloqueados(): ArticuloTienda[] {
-    return this.catalogoTienda.filter(item => item.comprado);
+    return this.catalogoTienda.filter((item) => item.comprado);
+  }
+
+  estaArticuloColocado(id: string): boolean {
+    return this.articulosColocados.some((c) => c.id === id);
   }
 
   get proximoArticuloDesbloqueable(): { item: ArticuloTienda; faltan: number } | null {
     const pendientes = this.catalogoTienda
-      .filter(item => !item.comprado)
+      .filter((item) => !item.comprado)
       .sort((a, b) => a.precio - b.precio);
     if (pendientes.length === 0) return null;
     const masCercano = pendientes[0];
@@ -641,12 +664,16 @@ export class Panel implements OnInit, OnDestroy {
   }
 
   get articulosTiendaFiltrados(): ArticuloTienda[] {
-    return this.catalogoTienda.filter(item => item.tipo === this.tabTiendaActiva);
+    return this.catalogoTienda.filter((item) => item.tipo === this.tabTiendaActiva);
   }
 
   async comprarArticulo(art: ArticuloTienda): Promise<void> {
     if (art.comprado) {
-      await this.colocarArticuloEnCentro(art);
+      if (this.estaArticuloColocado(art.id)) {
+        await this.quitarArticuloDelAvatar(art.id);
+      } else {
+        await this.colocarArticuloEnCentro(art);
+      }
       return;
     }
 
@@ -654,24 +681,27 @@ export class Panel implements OnInit, OnDestroy {
       this.puntos -= art.precio;
       art.comprado = true;
       await this.colocarArticuloEnCentro(art);
-      this.mensajeTienda = `¡Desbloqueaste ${art.nombre}! Guardado en tu cuenta.`;
+      this.tipoMensajeTienda = 'exito';
+      this.mensajeTienda = `🎉 ¡Compraste ${art.nombre}! Arrástralo sobre tu personaje para acomodarlo.`;
       this.lanzarConfeti();
       await this.guardarTodoEnFirebase();
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
     } else {
-      this.mensajeTienda = `Te faltan ${art.precio - this.puntos} Pts para desbloquear ${art.nombre}.`;
-      setTimeout(() => (this.mensajeTienda = ''), 2800);
+      this.tipoMensajeTienda = 'error';
+      this.mensajeTienda = `⚠️ ¡Te faltan ${art.precio - this.puntos} Pts para comprar ${art.nombre}! Completa tareas o juegos para ganar más puntos.`;
+      setTimeout(() => (this.mensajeTienda = ''), 3500);
     }
   }
 
   async colocarArticuloEnCentro(art: ArticuloTienda): Promise<void> {
-    const yaExiste = this.articulosColocados.find(c => c.id === art.id);
+    const yaExiste = this.articulosColocados.find((c) => c.id === art.id);
     if (!yaExiste) {
       this.articulosColocados.push({
         id: art.id,
         nombre: art.nombre,
         imagenUrl: art.imagenUrl,
         xPercent: art.tipo === 'mascota' ? 76 : 50,
-        yPercent: art.tipo === 'mascota' ? 76 : 18,
+        yPercent: art.tipo === 'mascota' ? 76 : 22,
         tamanoPx: art.tipo === 'mascota' ? 76 : 72
       });
       await this.guardarTodoEnFirebase();
@@ -680,7 +710,8 @@ export class Panel implements OnInit, OnDestroy {
   }
 
   async quitarArticuloDelAvatar(id: string): Promise<void> {
-    this.articulosColocados = this.articulosColocados.filter(item => item.id !== id);
+    this.articulosColocados = this.articulosColocados.filter((item) => item.id !== id);
+    this.reproducirSonido();
     await this.guardarTodoEnFirebase();
   }
 
@@ -715,7 +746,7 @@ export class Panel implements OnInit, OnDestroy {
     const xPercent = Math.min(92, Math.max(8, ((event.clientX - rect.left) / rect.width) * 100));
     const yPercent = Math.min(92, Math.max(8, ((event.clientY - rect.top) / rect.height) * 100));
 
-    const existente = this.articulosColocados.find(c => c.id === this.articuloSiendoArrastrado!.id);
+    const existente = this.articulosColocados.find((c) => c.id === this.articuloSiendoArrastrado!.id);
     if (existente) {
       existente.xPercent = Math.round(xPercent);
       existente.yPercent = Math.round(yPercent);
@@ -724,7 +755,7 @@ export class Panel implements OnInit, OnDestroy {
         id: this.articuloSiendoArrastrado.id,
         nombre: this.articuloSiendoArrastrado.nombre,
         imagenUrl: this.articuloSiendoArrastrado.imagenUrl,
-        xPercent: Math.round(xPercent),
+        xPercent: Math.round(xPercent), // <-- AQUÍ IBA COMA, NO PUNTO Y COMA
         yPercent: Math.round(yPercent),
         tamanoPx: 74
       });
@@ -735,9 +766,7 @@ export class Panel implements OnInit, OnDestroy {
     await this.guardarTodoEnFirebase();
   }
 
-  // =========================================================
-  // 8. TABLÓN DE TAREAS
-  // =========================================================
+  // TABLÓN DE TAREAS (10 PTS CADA UNA Y RENOVACIÓN AUTOMÁTICA)
   async crearTareaPropia(): Promise<void> {
     const titulo = this.nuevaTareaTitulo.trim();
     if (!titulo) return;
@@ -746,8 +775,8 @@ export class Panel implements OnInit, OnDestroy {
       id: 'custom_' + Date.now(),
       titulo,
       materia: this.nuevaTareaMateria || 'Mi Tarea',
-      icono: '⭐',
-      puntos: this.nuevaTareaImportancia === 'Alta' ? 35 : this.nuevaTareaImportancia === 'Media' ? 25 : 15,
+      icono: '🌟',
+      puntos: 10,
       importancia: this.nuevaTareaImportancia,
       fechaProgramada: this.nuevaTareaFecha || this.firebaseService.obtenerFechaHoyISO(),
       horaProgramada: this.nuevaTareaHora || '16:00',
@@ -764,7 +793,7 @@ export class Panel implements OnInit, OnDestroy {
 
   async eliminarTareaPropia(id: string, event: Event): Promise<void> {
     event.stopPropagation();
-    this.tareas = this.tareas.filter(t => t.id !== id);
+    this.tareas = this.tareas.filter((t) => t.id !== id);
     await this.guardarTodoEnFirebase();
   }
 
@@ -784,35 +813,52 @@ export class Panel implements OnInit, OnDestroy {
   }
 
   get tareasCompletadasCount(): number {
-    return this.tareas.filter(t => t.completada).length;
+    return this.tareas.filter((t) => t.completada).length;
+  }
+
+  async renovarTareasNuevas(): Promise<void> {
+    this.rondaTareasNumero += 1;
+    const customPendientes = this.tareas.filter((t) => t.esPersonalizada && !t.completada);
+    this.tareas = [...customPendientes, ...this.generarListaTareasDia(this.rondaTareasNumero)];
+    this.lanzarConfeti();
+    this.reproducirSonido();
+    await this.guardarTodoEnFirebase();
   }
 
   async alternarTarea(tarea: TareaPanel): Promise<void> {
     tarea.completada = !tarea.completada;
+    const valorTarea = 10;
+
     if (tarea.completada) {
       this.lanzarConfeti();
-      const actualizado = await this.firebaseService.registrarActividadCompletada(tarea.puntos);
+      this.reproducirSonido();
+      const actualizado = await this.firebaseService.registrarActividadCompletada(valorTarea);
       if (actualizado) {
-        this.puntos = actualizado.puntos;
-        this.diasRacha = actualizado.racha;
-        this.protectoresRacha = actualizado.protectoresRacha;
-        this.actividadesParaProtector = actualizado.actividadesCompletadasCount;
+        this.puntos = actualizado.puntos ?? 0;
+        this.diasRacha = actualizado.racha ?? actualizado.rachaDias ?? 0;
+        this.protectoresRacha = actualizado.protectoresRacha ?? 0;
+        this.actividadesParaProtector = actualizado.actividadesCompletadasCount ?? 0;
       } else {
-        this.puntos += tarea.puntos;
+        this.puntos += valorTarea;
         this.actividadesParaProtector += 1;
       }
     } else {
-      this.puntos = Math.max(0, this.puntos - tarea.puntos);
+      this.puntos = Math.max(0, this.puntos - valorTarea);
       this.actividadesParaProtector = Math.max(0, this.actividadesParaProtector - 1);
+    }
+
+    if (this.tareas.length > 0 && this.tareas.every((t) => t.completada)) {
+      setTimeout(async () => {
+        await this.renovarTareasNuevas();
+        this.cdr.detectChanges();
+      }, 900);
     }
 
     this.actualizarProgresoRealPadres();
     await this.guardarTodoEnFirebase();
   }
 
-  // =========================================================
-  // 9. PADRES Y TUTORES + TEMPORIZADOR + CIERRE DE SESIÓN SEGURO
-  // =========================================================
+  // PADRES Y TUTORES + TEMPORIZADOR + CIERRE DE SESIÓN SEGURO
   abrirModalPadres(): void {
     this.actualizarProgresoRealPadres();
     this.generarRetoMatematicoPadres();
@@ -844,8 +890,8 @@ export class Panel implements OnInit, OnDestroy {
     this.segundosRestantes = minutos * 60;
     this.pantallaBloqueadaPorTiempo = false;
     this.mensajeGuardadoPadres = `Límite actualizado a ${minutos} minutos y guardado en Firebase.`;
+    await this.usoApp.actualizarLimiteDesdePadres(minutos);
     await this.guardarTodoEnFirebase();
-    this.iniciarTemporizadorPantalla();
     setTimeout(() => (this.mensajeGuardadoPadres = ''), 2500);
   }
 
@@ -853,38 +899,11 @@ export class Panel implements OnInit, OnDestroy {
     if (this.audioMusicaFondo) {
       this.audioMusicaFondo.pause();
     }
+    this.usoApp.detenerMonitoreo();
     await this.firebaseService.cerrarSesion();
     this.modalPadresAbierto = false;
     this.modalPrivacidadAbierto = false;
     this.router.navigate(['/login']);
-  }
-
-  private iniciarTemporizadorPantalla(): void {
-    if (this.intervaloTemporizador) clearInterval(this.intervaloTemporizador);
-    this.intervaloTemporizador = setInterval(() => {
-      if (!this.pantallaBloqueadaPorTiempo && this.segundosRestantes > 0) {
-        this.segundosRestantes--;
-        this.contadorSyncTiempo++;
-
-        if (this.contadorSyncTiempo >= 15) {
-          this.contadorSyncTiempo = 0;
-          this.firebaseService.actualizarDatosUsuario({
-            tiempoRestanteSegundos: this.segundosRestantes,
-            fechaTiempoRestante: this.firebaseService.obtenerFechaHoyISO()
-          });
-        }
-
-        if (this.segundosRestantes === 0) {
-          this.generarRetoMatematicoPadres();
-          this.pantallaBloqueadaPorTiempo = true;
-          clearInterval(this.intervaloTemporizador);
-          this.firebaseService.actualizarDatosUsuario({
-            tiempoRestanteSegundos: 0,
-            fechaTiempoRestante: this.firebaseService.obtenerFechaHoyISO()
-          });
-        }
-      }
-    }, 1000);
   }
 
   get tiempoFormateado(): string {
@@ -898,8 +917,8 @@ export class Panel implements OnInit, OnDestroy {
       this.pantallaBloqueadaPorTiempo = false;
       this.segundosRestantes = this.minutosLimitePantalla * 60;
       this.errorDesbloqueoTiempo = '';
+      await this.usoApp.actualizarLimiteDesdePadres(this.minutosLimitePantalla);
       await this.guardarTodoEnFirebase();
-      this.iniciarTemporizadorPantalla();
     } else {
       this.errorDesbloqueoTiempo = 'Operación incorrecta. Solo el tutor puede ampliar el tiempo.';
     }
@@ -940,7 +959,6 @@ export class Panel implements OnInit, OnDestroy {
       confettiFn({ particleCount: 80, spread: 65, origin: { y: 0.6 } });
       return;
     }
-
     const colores = ['#f9a8d4', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'];
     for (let i = 0; i < 36; i++) {
       const pieza = document.createElement('div');
@@ -955,7 +973,6 @@ export class Panel implements OnInit, OnDestroy {
       pieza.style.pointerEvents = 'none';
       pieza.style.transition = 'transform 1.6s ease-out, opacity 1.6s ease-out';
       document.body.appendChild(pieza);
-
       requestAnimationFrame(() => {
         const xDesvio = (Math.random() - 0.5) * 200;
         pieza.style.transform = `translate(${xDesvio}px, 100vh) rotate(${Math.random() * 720}deg)`;
