@@ -59,6 +59,8 @@ export class Registro {
   }
 
   async registrarUsuario(): Promise<void> {
+    if (this.cargando) return;
+
     const nombreFinal = this.nombre.trim();
     const correoLimpio = this.correo.trim().toLowerCase();
     const edadFinal = Math.min(12, Math.max(6, Number(this.edad) || 7));
@@ -89,35 +91,28 @@ export class Registro {
 
     try {
       await setPersistence(auth, browserLocalPersistence);
-      const cred = await createUserWithEmailAndPassword(
-        auth,
-        correoLimpio,
-        this.contrasena
-      );
+      const cred = await createUserWithEmailAndPassword(auth, correoLimpio, this.contrasena);
+      const rutaAvatar = this.avatarSeleccionado.url;
 
       await this.firebaseService.inicializarUsuarioNuevo(
         cred.user.uid,
         nombreFinal,
         edadFinal,
-        correoLimpio
+        correoLimpio,
+        this.aceptaPrivacidad,
+        rutaAvatar
       );
-
-      const rutaAvatar = `/${this.avatarSeleccionado.url}`;
-      await this.firebaseService.actualizarDatosUsuario({
-        avatarSeleccionado: rutaAvatar,
-        desbloqueados: [rutaAvatar]
-      });
 
       this.authService.setCachePerfil({
         nombre: nombreFinal,
         edad: edadFinal,
         email: correoLimpio,
         correo: correoLimpio,
-        avatar: this.avatarSeleccionado.url,
+        avatar: rutaAvatar,
         rachaDias: 1,
         ultimoAcceso: new Date().toISOString().split('T')[0],
-        puntos: 500,
-        comprasIds: [],
+        puntos: 50,
+        comprasIds: [rutaAvatar],
         articulosColocados: []
       });
 
@@ -127,10 +122,10 @@ export class Registro {
         JSON.stringify({ nombre: nombreFinal, edad: edadFinal, correo: correoLimpio })
       );
 
-      this.router.navigate(['/panel']);
+      await this.router.navigate(['/panel']);
     } catch (error: any) {
       if (error?.code === 'auth/email-already-in-use') {
-        this.errorMensaje = '⚠️ Ese correo ya está registrado. Pulsa en "Inicia sesión aquí".';
+        this.errorMensaje = 'Ese correo ya está registrado. Pulsa en "Inicia sesión aquí".';
       } else if (error?.code === 'auth/weak-password') {
         this.errorMensaje = 'La contraseña es muy débil. Usa al menos 6 caracteres.';
       } else if (error?.code === 'auth/invalid-email') {
