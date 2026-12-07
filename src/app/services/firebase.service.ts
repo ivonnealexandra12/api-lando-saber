@@ -6,12 +6,15 @@ import { auth, db } from '../firebase';
 
 export interface ArticuloColocado {
   id: string;
-  url: string;
-  nombre?: string;
-  x: number; // porcentaje 0-100
-  y: number; // porcentaje 0-100
+  nombre: string;
+  imagenUrl?: string;
+  url?: string;
+  xPercent?: number;
+  yPercent?: number;
+  tamanoPx?: number;
+  x?: number;
+  y?: number;
 }
-
 export interface DatosUsuarioFirebase {
   uid?: string;
   email?: string;
