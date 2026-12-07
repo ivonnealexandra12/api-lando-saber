@@ -15,6 +15,7 @@ export interface ArticuloColocado {
   x?: number;
   y?: number;
 }
+
 export interface DatosUsuarioFirebase {
   uid?: string;
   email?: string;
@@ -80,7 +81,6 @@ export class FirebaseService {
     return db;
   }
 
-  // Evita que una consulta lenta a Firestore congele el login o el panel
   private conTimeout<T>(promesa: Promise<T>, ms: number = 4500): Promise<T> {
     return Promise.race([
       promesa,
@@ -158,7 +158,6 @@ export class FirebaseService {
     const hoy = this.obtenerFechaHoyISO();
     const mailLimpio = (email || '').trim().toLowerCase();
     const avatarLimpio = avatarInicial.replace(/^\//, '');
-
     const perfilInicial: DatosUsuarioFirebase = {
       uid,
       email: mailLimpio,
@@ -213,12 +212,10 @@ export class FirebaseService {
 
     try {
       let data: any = null;
-
       if (uid) {
         const snapUid = await this.conTimeout(getDoc(doc(this.obtenerDb(), `usuarios/${uid}`)), 4500);
         if (snapUid.exists()) data = snapUid.data();
       }
-
       if (!data && email) {
         const snapEmail = await this.conTimeout(getDoc(doc(this.obtenerDb(), `usuarios/${email}`)), 4500);
         if (snapEmail.exists()) data = snapEmail.data();
@@ -262,7 +259,6 @@ export class FirebaseService {
         return parsed;
       } catch {}
     }
-
     return null;
   }
 
@@ -277,6 +273,7 @@ export class FirebaseService {
         data.puntos = Number(data.puntos ?? 0);
         data.racha = Number(data.racha ?? data.rachaDias ?? 0);
         data.rachaDias = data.racha;
+
         const listaDesbloqueados = Array.from(
           new Set<string>([
             ...(Array.isArray(data.desbloqueados) ? data.desbloqueados : []),
@@ -327,7 +324,6 @@ export class FirebaseService {
       localStorage.setItem('apilando_puntos', String(pts));
       this.puntos$.next(pts);
     }
-
     if (cambios.racha !== undefined) {
       this.racha$.next(Number(cambios.racha));
     }
@@ -354,6 +350,15 @@ export class FirebaseService {
     } catch (error) {
       console.error('Error guardando en Firebase:', error);
     }
+  }
+
+  async sumarPuntos(cantidad: number): Promise<number> {
+    const actual = Number(this.puntos$.value || localStorage.getItem('apilando_puntos') || 0);
+    const nuevoTotal = Math.max(0, actual + Number(cantidad || 0));
+    this.puntos$.next(nuevoTotal);
+    localStorage.setItem('apilando_puntos', String(nuevoTotal));
+    await this.actualizarDatosUsuario({ puntos: nuevoTotal });
+    return nuevoTotal;
   }
 
   async verificarYDescontarRacha(datos: DatosUsuarioFirebase): Promise<{
@@ -393,7 +398,6 @@ export class FirebaseService {
           ultimaFechaActividad: rachaActual > 0 ? ayerISO : hoyISO,
           ultimaFechaConexion: hoyISO
         });
-
         return { racha: rachaActual, protectores, mensaje };
       }
     }
@@ -401,7 +405,6 @@ export class FirebaseService {
     if (datos.ultimaFechaConexion !== hoyISO) {
       await this.actualizarDatosUsuario({ ultimaFechaConexion: hoyISO });
     }
-
     return { racha: rachaActual, protectores, mensaje };
   }
 
@@ -433,7 +436,6 @@ export class FirebaseService {
         : Number(datos.puntos ?? localStorage.getItem('apilando_puntos') ?? 0);
     const puntosNuevos = basePuntos + Math.max(0, Number(puntosGanados));
     const actividadesNuevas = (datos.actividadesCompletadasCount ?? 0) + 1;
-
     let rachaNueva = Number(datos.racha ?? datos.rachaDias ?? 0);
     let protectoresNuevos = Number(datos.protectoresRacha ?? 0);
 
@@ -454,13 +456,12 @@ export class FirebaseService {
           !t.completada &&
           (t.materia || '').toLowerCase().includes(materiaCompletada.toLowerCase())
       );
-
       if (tareaPendiente) {
         tareaPendiente.completada = true;
         if (!tareasComplIds.includes(tareaPendiente.id)) {
           tareasComplIds.push(tareaPendiente.id);
-          bonoTarea = 10;
         }
+        bonoTarea = 10;
       }
     }
 
@@ -512,13 +513,5 @@ export class FirebaseService {
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
-  }
-  async sumarPuntos(cantidad: number): Promise<number> {
-    const actual = Number(this.puntosSubject.value || localStorage.getItem('apilando_puntos') || 0);
-    const nuevoTotal = Math.max(0, actual + Number(cantidad || 0));
-    this.puntosSubject.next(nuevoTotal);
-    localStorage.setItem('apilando_puntos', String(nuevoTotal));
-    await this.actualizarDatosUsuario({ puntos: nuevoTotal });
-    return nuevoTotal;
   }
 }
