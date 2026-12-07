@@ -1,22 +1,27 @@
 <div class="contenedor-evaluador">
   <header class="header-evaluador">
     <div class="top-bar-eval">
-      <button class="btn-volver-eval" (click)="volverAlPanel()">← Volver al Panel</button>
-
+      <button class="btn-volver-eval" (click)="volverAlPanel()">⬅ Volver al Panel</button>
       <div class="pills-estado-eval">
-        <span class="pill-eval edad">🎓 {{ edadNino }} años · {{ nivelTexto }}</span>
+        <span class="pill-eval edad">🎓 {{ edadNino }} años • {{ nivelTexto }}</span>
+        <span class="pill-eval puntos">🔥 <strong>{{ diasRacha }} día(s) racha</strong></span>
         <span class="pill-eval puntos">⭐ <strong>{{ puntosTotales }} Pts</strong></span>
       </div>
     </div>
 
     <div class="titulo-eval-box">
       <span class="badge-ia">🤖 Conectado al Progreso de Padres</span>
-      <h1>Evaluador IA Interactivo</h1>
+      <h1>Evaluaciones y Tutor IA Interactivo</h1>
       <p>
-        Hola <strong>{{ nombreEstudiante }}</strong>, elige un módulo para evaluar tus avances y detectar tus fortalezas.
+        Hola <strong>{{ nombreEstudiante }}</strong>, resuelve las 7 evaluaciones base de 15 incisos por materia.
+        ¡Mantén tu racha semanal de 5 días usando la app para desbloquear <strong>2 evaluaciones nuevas cada semana</strong>!
       </p>
     </div>
   </header>
+
+  <div *ngIf="mensajeBloqueoRacha" class="caja-retroalimentacion error" style="margin-bottom: 16px;">
+    <strong>{{ mensajeBloqueoRacha }}</strong>
+  </div>
 
   <!-- VISTA 1: 4 MÓDULOS -->
   <section *ngIf="!moduloSeleccionado" class="grid-modulos-eval">
@@ -28,15 +33,13 @@
       <div class="cabecera-card-mod">
         <span class="icono-modulo-grande">{{ mod.icono }}</span>
         <span class="badge-progreso-mod">
-          {{ contarTestsCompletadosModulo(mod) }} / {{ mod.tests.length }} Tests
+          {{ contarTestsCompletadosModulo(mod) }} / {{ mod.tests.length }} Evaluaciones
         </span>
       </div>
-
       <h2>{{ mod.nombre }}</h2>
       <p>{{ mod.descripcion }}</p>
-
       <button class="btn-explorar-tests" [ngClass]="mod.colorTema">
-        Ver Tests Temáticos →
+        Ver Evaluaciones (15 incisos c/u) →
       </button>
     </article>
   </section>
@@ -44,12 +47,12 @@
   <!-- VISTA 2: TESTS DEL MÓDULO -->
   <section *ngIf="moduloSeleccionado && !testActivo" class="seccion-lista-tests">
     <div class="barra-subvista">
-      <button class="btn-regresar-sub" (click)="volverAModulos()">← Volver a los 4 Módulos</button>
+      <button class="btn-regresar-sub" (click)="volverAModulos()">⬅ Volver a los 4 Módulos</button>
       <div class="titulo-modulo-activo" [ngClass]="moduloSeleccionado.colorTema">
         <span>{{ moduloSeleccionado.icono }}</span>
         <div>
           <h2>{{ moduloSeleccionado.nombre }}</h2>
-          <p>Selecciona un test para comenzar:</p>
+          <p>7 evaluaciones base + 2 desbloqueables por semana con racha activa (15 incisos cada una):</p>
         </div>
       </div>
     </div>
@@ -59,19 +62,30 @@
         *ngFor="let test of moduloSeleccionado.tests"
         class="card-test-individual"
         [class.completado]="testsCompletados.has(test.id)"
+        [style.opacity]="estaTestDesbloqueado(test) ? '1' : '0.68'"
         (click)="iniciarTest(test)">
         <div class="top-card-test">
-          <span class="num-test-badge">Test #{{ test.numero }}</span>
-          <span class="estado-test-badge">
-            {{ testsCompletados.has(test.id) ? '✅ Completado' : '⏳ Pendiente' }}
+          <span class="num-test-badge">Evaluación #{{ test.numero }}</span>
+          <span class="estado-test-badge" *ngIf="estaTestDesbloqueado(test)">
+            {{ testsCompletados.has(test.id) ? '✅ Completada' : '📝 15 incisos' }}
+          </span>
+          <span class="estado-test-badge" *ngIf="!estaTestDesbloqueado(test)">
+            🔒 Racha {{ test.rachaRequerida }}d
           </span>
         </div>
 
-        <div class="icono-test-tema">{{ test.icono }}</div>
+        <div class="icono-test-tema">{{ estaTestDesbloqueado(test) ? test.icono : '🔒' }}</div>
         <h3>{{ test.titulo }}</h3>
 
+        <p *ngIf="!estaTestDesbloqueado(test)" style="font-size: 0.8rem; opacity: 0.85; margin: 4px 0 8px;">
+          {{ motivoBloqueoTest(test) }}
+        </p>
+
         <button class="btn-iniciar-test-mini" [ngClass]="moduloSeleccionado.colorTema">
-          {{ testsCompletados.has(test.id) ? '🔄 Repetir Test' : '🚀 Iniciar Test' }}
+          <ng-container *ngIf="!estaTestDesbloqueado(test)">🔒 Bloqueada por Racha</ng-container>
+          <ng-container *ngIf="estaTestDesbloqueado(test)">
+            {{ testsCompletados.has(test.id) ? '🔁 Repetir Evaluación' : '▶ Iniciar Evaluación' }}
+          </ng-container>
         </button>
       </div>
     </div>
@@ -80,9 +94,9 @@
   <!-- VISTA 3: EVALUACIÓN EN CURSO -->
   <section *ngIf="moduloSeleccionado && testActivo" class="arena-evaluacion">
     <div class="cabecera-arena-eval">
-      <button class="btn-regresar-sub" (click)="cerrarTest()">← Cambiar de Test</button>
+      <button class="btn-regresar-sub" (click)="cerrarTest()">⬅ Cambiar de Evaluación</button>
       <span class="etiqueta-test-curso" [ngClass]="moduloSeleccionado.colorTema">
-        {{ moduloSeleccionado.icono }} {{ moduloSeleccionado.nombre }} · Test #{{ testActivo.numero }}
+        {{ moduloSeleccionado.icono }} {{ moduloSeleccionado.nombre }} • Evaluación #{{ testActivo.numero }}
       </span>
     </div>
 
@@ -90,7 +104,7 @@
       <div class="info-progreso-pregunta">
         <h3>{{ testActivo.icono }} {{ testActivo.titulo }}</h3>
         <span class="contador-preg">
-          Pregunta <strong>{{ indicePregunta + 1 }} / {{ testActivo.preguntas.length }}</strong> · Aciertos: {{ aciertosTest }}
+          Inciso <strong>{{ indicePregunta + 1 }} / {{ testActivo.preguntas.length }}</strong> • Aciertos: {{ aciertosTest }}
         </span>
       </div>
 
@@ -122,31 +136,31 @@
           class="caja-retroalimentacion"
           [class.ok]="esCorrectaActual"
           [class.error]="!esCorrectaActual">
-          <strong>{{ esCorrectaActual ? '🎉 ¡Correcto! +10 Pts' : '💡 ¡Sigue aprendiendo!' }}</strong>
+          <strong>{{ esCorrectaActual ? '🌟 ¡Correcto! +10 Pts' : '💡 ¡Sigue aprendiendo!' }}</strong>
           <p>{{ preg.explicacion }}</p>
           <button class="btn-siguiente-eval" (click)="siguientePregunta()">
-            {{ indicePregunta + 1 < testActivo.preguntas.length ? 'Siguiente Pregunta →' : 'Finalizar y Guardar Progreso 🏆' }}
+            {{ indicePregunta + 1 < testActivo.preguntas.length ? 'Siguiente Inciso →' : 'Finalizar y Guardar Progreso 🏆' }}
           </button>
         </div>
       </ng-container>
     </div>
 
     <div *ngIf="testFinalizado" class="tarjeta-resultado-eval">
-      <div class="trofeo-final">{{ aciertosTest >= 4 ? '🏆' : '🌟' }}</div>
-      <h2>{{ aciertosTest >= 4 ? '¡Excelente Resultado!' : '¡Buen Intento!' }}</h2>
-      <p class="tema-final-texto">{{ moduloSeleccionado.nombre }} — {{ testActivo.titulo }}</p>
+      <div class="trofeo-final">{{ aciertosTest >= 11 ? '🏆' : '🌟' }}</div>
+      <h2>{{ aciertosTest >= 11 ? '¡Excelente Resultado!' : '¡Buen Intento!' }}</h2>
+      <p class="tema-final-texto">{{ moduloSeleccionado.nombre }} • {{ testActivo.titulo }}</p>
 
       <div class="marcador-final-caja">
         Obtuviste <strong>{{ aciertosTest }} de {{ testActivo.preguntas.length }}</strong> aciertos
       </div>
 
-      <p *ngIf="aciertosTest >= 4" class="bono-extra-texto">
-        ⭐ ¡Bono extra de <strong>+20 Pts</strong> guardado en tu perfil y en el reporte de padres!
+      <p *ngIf="aciertosTest >= 8" class="bono-extra-texto">
+        🎉 ¡Bono extra de <strong>+{{ aciertosTest >= 11 ? 30 : 15 }} Pts</strong> guardado en tu perfil y en el reporte de padres!
       </p>
 
       <div class="acciones-final-eval">
-        <button class="btn-repetir-final" (click)="iniciarTest(testActivo)">🔄 Volver a Intentar</button>
-        <button class="btn-elegir-otro" (click)="cerrarTest()">📋 Elegir otro Test</button>
+        <button class="btn-repetir-final" (click)="iniciarTest(testActivo)">🔁 Volver a Intentar</button>
+        <button class="btn-elegir-otro" (click)="cerrarTest()">📚 Elegir otra Evaluación</button>
       </div>
     </div>
   </section>
