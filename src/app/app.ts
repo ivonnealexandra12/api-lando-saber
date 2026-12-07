@@ -3,7 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterOutlet, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { Unsubscribe } from 'firebase/firestore';
+import { onAuthStateChanged, Unsubscribe as AuthUnsubscribe } from 'firebase/auth';
+import { auth } from './firebase';
 import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.service';
+import { FirebaseService, TemaPastel } from './services/firebase.service';
 
 @Component({
   selector: 'app-root',
@@ -15,22 +19,49 @@ import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.servi
 export class AppComponent implements OnInit, OnDestroy {
   pantallaBloqueada: boolean = false;
   recordatorioActual: RecordatorioTareaActivo | null = null;
-
   numA: number = 28;
   numB: number = 17;
   respuestaTutor: number | null = null;
   errorTutor: string = '';
 
   private subs: Subscription[] = [];
+  private unsubFirestore: Unsubscribe | null = null;
+  private unsubAuth: AuthUnsubscribe | null = null;
 
   constructor(
     public usoApp: UsoAppService,
+    private firebaseService: FirebaseService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.usoApp.iniciarMonitoreoGlobal();
+    // 1. Aplicar de inmediato el último tema guardado para evitar parpadeos al navegar
+    this.aplicarTemaGlobal(this.firebaseService.obtenerTemaActual());
 
+    // 2. Escuchar cualquier cambio de tema emitido desde el Panel o desde Firebase
+    this.subs.push(
+      this.firebaseService.temaPastel$.subscribe((tema: TemaPastel) => {
+        this.aplicarTemaGlobal(tema);
+      })
+    );
+
+    // 3. Mantener sincronizado el listener de Firestore cuando el usuario inicia o recarga sesión
+    this.unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (this.unsubFirestore) {
+        this.unsubFirestore();
+        this.unsubFirestore = null;
+      }
+      if (user?.uid) {
+        this.unsubFirestore = this.firebaseService.escucharDatosUsuario((datos) => {
+          if (datos.temaPastel) {
+            this.aplicarTemaGlobal(datos.temaPastel);
+          }
+        }, user.uid);
+      }
+    });
+
+    // 4. Monitoreo de tiempo de pantalla y recordatorios de tareas
+    this.usoApp.iniciarMonitoreoGlobal();
     this.subs.push(
       this.usoApp.pantallaBloqueada$.subscribe((bloqueada: boolean) => {
         if (bloqueada && !this.pantallaBloqueada) {
@@ -46,7 +77,18 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
+    if (this.unsubFirestore) this.unsubFirestore();
+    if (this.unsubAuth) this.unsubAuth();
     this.usoApp.detenerMonitoreo();
+  }
+
+  private aplicarTemaGlobal(tema: TemaPastel): void {
+    const temaValido: TemaPastel = ['rosa', 'cielo', 'menta', 'lavanda'].includes(tema)
+      ? tema
+      : 'menta';
+    localStorage.setItem('apilando_tema_pastel', temaValido);
+    document.body.setAttribute('data-tema', temaValido);
+    document.documentElement.setAttribute('data-tema', temaValido);
   }
 
   private generarOperacionTutor(): void {
@@ -69,7 +111,6 @@ export class AppComponent implements OnInit, OnDestroy {
     const rec = this.recordatorioActual;
     this.usoApp.cerrarRecordatorioTarea();
     if (!rec) return;
-
     const mat = rec.materia.toLowerCase();
     if (mat.includes('matemática')) this.router.navigate(['/matematicas']);
     else if (mat.includes('lectura') || mat.includes('cuento')) this.router.navigate(['/cuentos']);
