@@ -2,11 +2,10 @@
   <!-- ==================== CABECERA ECOLOGÍA ==================== -->
   <header class="header-ambiente">
     <div class="fila-superior-eco">
-      <button class="btn-volver-eco" (click)="volverAlPanel()">⬅ Volver al Panel</button>
-
+      <button class="btn-volver-eco" (click)="volverAlPanel()">⬅️ Volver al Panel</button>
       <div class="marcadores-eco">
         <span class="pill-eco puntos">⭐ <strong>{{ puntosTotales }} Pts</strong></span>
-        <span class="pill-eco sesion">🌱 <strong>+{{ puntosSesion }} Hoy</strong></span>
+        <span class="pill-eco sesion">✨ <strong>+{{ puntosSesion }} Hoy</strong></span>
         <span class="pill-eco racha">🔥 <strong>{{ diasRacha }} día(s)</strong></span>
         <span *ngIf="comboActual >= 2" class="pill-eco sesion">⚡ <strong>Combo x{{ comboActual }}</strong></span>
       </div>
@@ -21,7 +20,7 @@
     <!-- Navegación compacta de 8 Pestañas -->
     <nav class="barra-tabs-eco">
       <button class="tab-eco" [class.activa]="tabActiva === 'manualidades'" (click)="cambiarTab('manualidades')">
-        ✂️ Manualidades ({{ manualidades.length }})
+        🎨 Manualidades ({{ manualidades.length }})
       </button>
       <button class="tab-eco" [class.activa]="tabActiva === 'limpieza'" (click)="cambiarTab('limpieza')">
         🌲 Limpieza Bosque (18)
@@ -33,7 +32,7 @@
         💧 Agua Limpia
       </button>
       <button class="tab-eco" [class.activa]="tabActiva === 'trivia'" (click)="cambiarTab('trivia')">
-        🌍 Triviaventura (10)
+        🌍 Triviaventura (16)
       </button>
       <button class="tab-eco" [class.activa]="tabActiva === 'ecosistema'" (click)="cambiarTab('ecosistema')">
         🦋 Ecosistemas
@@ -42,7 +41,7 @@
         ⚡ Energía Verde
       </button>
       <button class="tab-eco" [class.activa]="tabActiva === 'reforestacion'" (click)="cambiarTab('reforestacion')">
-        🌳 Reforestación
+        🌱 Reforestación
       </button>
     </nav>
   </header>
@@ -53,12 +52,12 @@
       <article class="card-manualidad" *ngFor="let man of manualidades" (click)="abrirManualidad(man)">
         <div class="marco-imagen-eco">
           <img
-            [src]="man.imagenUrl"
+            [src]="obtenerUrlPublic(man.imagenUrl)"
             [alt]="man.titulo"
             (error)="manejarErrorImagen($event, man.imagenUrl)" />
           <div class="emoji-fallback-eco">{{ man.emojiRespaldo }}</div>
-          <span class="badge-tiempo">⏱ {{ man.tiempo }}</span>
-          <span *ngIf="manualidadesCompletadas.has(man.id)" class="badge-hecha">✅ ¡Hecha!</span>
+          <span class="badge-tiempo">⏱️ {{ man.tiempo }}</span>
+          <span *ngIf="manualidadesCompletadas.has(man.id)" class="badge-hecha">✓ ¡Hecha!</span>
         </div>
 
         <div class="cuerpo-manualidad">
@@ -94,18 +93,18 @@
     <div class="tarjeta-objeto-bosque" *ngIf="objetosBosque[indiceBosque] as obj">
       <div class="marco-residuo">
         <img
-          [src]="obj.imagenUrl"
+          [src]="obtenerUrlPublic(obj.imagenUrl)"
           [alt]="obj.nombre"
           (error)="manejarErrorImagen($event, obj.imagenUrl)" />
         <div class="emoji-fallback-grande">{{ obj.emojiRespaldo }}</div>
       </div>
 
       <h3>{{ obj.nombre }}</h3>
-      <p class="instruccion-bote">¿En qué contenedor debe depositarse este residuo?</p>
+      <p class="instruccion-bote">👇 ¿En qué contenedor debe depositarse este residuo?</p>
 
       <div class="grid-contenedores-reciclaje">
         <button class="bote-eco organico" (click)="clasificarResiduo('organico')">
-          <span class="icono-bote">🍃</span>
+          <span class="icono-bote">🍂</span>
           <strong>ORGÁNICO</strong>
           <small>Restos de comida y hojas</small>
         </button>
@@ -148,7 +147,7 @@
     <div class="tarjeta-habito-eco" *ngIf="habitosEco[indiceHabito] as hab">
       <div class="marco-habito">
         <img
-          [src]="hab.imagenUrl"
+          [src]="obtenerUrlPublic(hab.imagenUrl)"
           [alt]="hab.titulo"
           (error)="manejarErrorImagen($event, hab.imagenUrl)" />
         <div class="emoji-fallback-grande">{{ hab.emojiRespaldo }}</div>
@@ -183,9 +182,14 @@
         <h2>{{ juego.icono }} {{ juego.titulo }}</h2>
         <p>{{ juego.subtitulo }}</p>
       </div>
-      <span class="contador-progreso-eco">
-        Reto {{ indiceJuegoNuevo + 1 }} / {{ juego.preguntas.length }}
-      </span>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <span class="contador-progreso-eco">
+          Reto {{ indiceJuegoNuevo + 1 }} / {{ juego.preguntas.length }} • {{ aciertosJuegoNuevo }} aciertos
+        </span>
+        <button type="button" class="btn-pista-eco" (click)="mezclarJuegoActual()">
+          🔄 Mezclar Retos
+        </button>
+      </div>
     </div>
 
     <div class="barra-progreso-retos">
@@ -196,12 +200,16 @@
     </div>
 
     <div class="caja-pregunta-eco" *ngIf="juego.preguntas[indiceJuegoNuevo] as preg">
+      <span class="chip-dificultad" style="margin-bottom: 8px; display: inline-block;">
+        {{ preg.tipo === 'verdadero_falso' ? '⚡ Reto Relámpago V/F' : preg.tipo === 'accion' ? '🌱 Misión Acción' : '🧠 Trivia Ecológica' }}
+      </span>
       <h3>{{ preg.enunciado }}</h3>
 
       <button class="btn-pista-eco" (click)="mostrarPistaJuego = !mostrarPistaJuego">
-        💡 {{ mostrarPistaJuego ? 'Ocultar Pista' : 'Ver Pista Ecológica' }}
+        {{ mostrarPistaJuego ? '🙈 Ocultar Pista' : '💡 Ver Pista Ecológica' }}
       </button>
-      <p *ngIf="mostrarPistaJuego" class="texto-pista-eco">🌿 {{ preg.pista }}</p>
+
+      <p *ngIf="mostrarPistaJuego" class="texto-pista-eco">💡 {{ preg.pista }}</p>
 
       <div class="lista-opciones-eco">
         <button
@@ -228,19 +236,19 @@
   <div *ngIf="manualidadSeleccionada as sel" class="overlay-modal-eco" (click)="cerrarManualidad()">
     <div class="modal-manualidad-caja" (click)="$event.stopPropagation()">
       <div class="cabecera-modal-eco">
-        <h3>✂️ {{ sel.titulo }}</h3>
+        <h3>🛠️ {{ sel.titulo }}</h3>
         <button class="btn-cerrar-eco" (click)="cerrarManualidad()">×</button>
       </div>
 
       <div class="marco-imagen-modal-eco">
         <img
-          [src]="sel.imagenUrl"
+          [src]="obtenerUrlPublic(sel.imagenUrl)"
           [alt]="sel.titulo"
           (error)="manejarErrorImagen($event, sel.imagenUrl)" />
         <div class="emoji-fallback-grande">{{ sel.emojiRespaldo }}</div>
       </div>
 
-      <p class="impacto-modal">🌱 <strong>Impacto positivo:</strong> {{ sel.impactoEcologico }}</p>
+      <p class="impacto-modal"><strong>🌍 Impacto positivo:</strong> {{ sel.impactoEcologico }}</p>
 
       <h4>📋 Pasos para construirla:</h4>
       <ol class="lista-pasos-eco">
@@ -248,7 +256,7 @@
       </ol>
 
       <button class="btn-completar-manualidad" (click)="marcarManualidadHecha(sel)">
-        🎉 ¡Ya la construí! Reclamar +25 Puntos
+        ✅ ¡Ya la construí! Reclamar +25 Puntos
       </button>
     </div>
   </div>
