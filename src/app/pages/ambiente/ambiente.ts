@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { FirebaseService } from '../../services/firebase.service';
 
 export type TabAmbiente =
@@ -41,6 +42,7 @@ export interface HabitoEco {
 }
 
 export interface PreguntaJuegoEco {
+  tipo?: 'trivia' | 'verdadero_falso' | 'accion';
   enunciado: string;
   pista: string;
   opciones: string[];
@@ -54,16 +56,20 @@ export interface PreguntaJuegoEco {
   templateUrl: './ambiente.html',
   styleUrl: './ambiente.css'
 })
-export class Ambiente implements OnInit {
+export class Ambiente implements OnInit, OnDestroy {
   private router = inject(Router);
   private firebaseService = inject(FirebaseService);
+  private cdr = inject(ChangeDetectorRef);
 
-  puntosTotales: number = 0;
+  private puntosSub: Subscription | null = null;
+
+  puntosTotales: number = Number(localStorage.getItem('apilando_puntos') || 0);
   puntosSesion: number = 0;
   diasRacha: number = 0;
+  comboActual: number = 0;
   tabActiva: TabAmbiente = 'manualidades';
 
-  // --- SECCIÓN 1: TUS 21 MANUALIDADES ECOLÓGICAS ---
+  // --- SECCIÓN 1: TUS 21 MANUALIDADES ECOLÓGICAS (IMÁGENES DESDE PUBLIC/ EN MINÚSCULAS CON ESPACIOS) ---
   manualidades: ManualidadEco[] = [
     {
       id: 'man1',
@@ -114,7 +120,7 @@ export class Ambiente implements OnInit {
       id: 'man3',
       titulo: 'Reloj de Pared con Cd Viejo',
       imagenUrl: '/reloj de pared con cd viejo.png',
-      emojiRespaldo: '🕰️',
+      emojiRespaldo: '🕒',
       dificultad: 'Media',
       tiempo: '25 min',
       impactoEcologico: 'Evita que los discos compactos rayados contaminen al darles un uso funcional.',
@@ -188,7 +194,7 @@ export class Ambiente implements OnInit {
         '1 punzón o clavo caliente (solo por un adulto)'
       ],
       pasos: [
-        'Lava y clasifica las tapitas por colores para formar un diseño de arcoíris o figuras.',
+        'Lava y clasifica las tapitas por colores para formar un diseño de arcoiris o figuras.',
         'Pide a un adulto que perfore dos agujeros opuestos en los bordes de cada tapita.',
         'Corta varias tiras largas de hilo del mismo tamaño y ensarta las tapitas haciendo un nudo debajo de cada una.',
         'Amarra todas las tiras de tapitas a lo largo de la vara de madera y cuélgala en una puerta o ventana.'
@@ -510,7 +516,7 @@ export class Ambiente implements OnInit {
   manualidadSeleccionada: ManualidadEco | null = null;
   manualidadesCompletadas: Set<string> = new Set<string>();
 
-  // --- JUEGO 1: LIMPIEZA DEL BOSQUE ENCANTADO (18 OBJETOS) ---
+  // --- JUEGO 1: LIMPIEZA DEL BOSQUE ENCANTADO (18 OBJETOS CON COMBOS) ---
   objetosBosque: ObjetoBosque[] = [
     { nombre: 'Cáscara de Plátano', imagenUrl: '/residuo1.png', emojiRespaldo: '🍌', categoriaCorrecta: 'organico' },
     { nombre: 'Botella de Plástico PET', imagenUrl: '/residuo2.png', emojiRespaldo: '🧴', categoriaCorrecta: 'reciclable' },
@@ -528,7 +534,7 @@ export class Ambiente implements OnInit {
     { nombre: 'Periódico Doblado', imagenUrl: '/residuo14.png', emojiRespaldo: '📰', categoriaCorrecta: 'reciclable' },
     { nombre: 'Batería de Celular', imagenUrl: '/residuo15.png', emojiRespaldo: '📱', categoriaCorrecta: 'peligroso' },
     { nombre: 'Cáscara de Naranja', imagenUrl: '/residuo16.png', emojiRespaldo: '🍊', categoriaCorrecta: 'organico' },
-    { nombre: 'Envase de Leche Limpio', imagenUrl: '/residuo17.png', emojiRespaldo: '🥛', categoriaCorrecta: 'reciclable' },
+    { nombre: 'Envase de Leche Limpio', imagenUrl: '/residuo17.png', emojiRespaldo: '🧃', categoriaCorrecta: 'reciclable' },
     { nombre: 'Medicina Caducada', imagenUrl: '/residuo18.png', emojiRespaldo: '💊', categoriaCorrecta: 'peligroso' }
   ];
 
@@ -540,25 +546,25 @@ export class Ambiente implements OnInit {
   // --- JUEGO 2: DESAFÍO BUENOS Y MALOS HÁBITOS (20 HÁBITOS) ---
   habitosEco: HabitoEco[] = [
     { titulo: 'Cerrar la llave al cepillarse los dientes', descripcion: 'Evita desperdiciar agua limpia mientras te lavas los dientes.', imagenUrl: '/habito1.png', emojiRespaldo: '🚰', esBueno: true },
-    { titulo: 'Tirar envolturas en la calle', descripcion: 'Dejar basura en el suelo contamina ríos y parques.', imagenUrl: '/habito2.png', emojiRespaldo: '🗑️', esBueno: false },
+    { titulo: 'Tirar envolturas en la calle', descripcion: 'Dejar basura en el suelo contamina ríos y parques.', imagenUrl: '/habito2.png', emojiRespaldo: '🚯', esBueno: false },
     { titulo: 'Apagar la luz al salir de la habitación', descripcion: 'Ahorra energía eléctrica y cuida el planeta.', imagenUrl: '/habito3.png', emojiRespaldo: '💡', esBueno: true },
     { titulo: 'Usar bolsas de tela reutilizables', descripcion: 'Reduce el consumo de bolsas plásticas de un solo uso.', imagenUrl: '/habito4.png', emojiRespaldo: '🛍️', esBueno: true },
     { titulo: 'Dejar la manguera abierta jugando', descripcion: 'Desperdicia cientos de litros de agua potable.', imagenUrl: '/habito5.png', emojiRespaldo: '💦', esBueno: false },
     { titulo: 'Separar la basura orgánica e inorgánica', descripcion: 'Facilita el reciclaje y la creación de composta.', imagenUrl: '/habito6.png', emojiRespaldo: '♻️', esBueno: true },
-    { titulo: 'Arrancar hojas y flores de los parques', descripcion: 'Daña las plantas que nos dan oxígeno y refugio a insectos.', imagenUrl: '/habito7.png', emojiRespaldo: '🥀', esBueno: false },
+    { titulo: 'Arrancar hojas y flores de los parques', descripcion: 'Daña las plantas que nos dan oxígeno y refugio a insectos.', imagenUrl: '/habito7.png', emojiRespaldo: '🌿', esBueno: false },
     { titulo: 'Ducharse en 5 minutos', descripcion: 'Mantiene tu higiene cuidando las reservas de agua.', imagenUrl: '/habito8.png', emojiRespaldo: '🚿', esBueno: true },
     { titulo: 'Dejar cargadores conectados sin usar', descripcion: 'Consumen energía fantasma todo el día.', imagenUrl: '/habito9.png', emojiRespaldo: '🔌', esBueno: false },
-    { titulo: 'Reutilizar hojas de cuaderno por ambos lados', descripcion: 'Salva árboles aprovechando todo el papel disponible.', imagenUrl: '/habito10.png', emojiRespaldo: '📓', esBueno: true },
-    { titulo: 'Llevar termo propio a la escuela', descripcion: 'Evita comprar botellas desechables todos los días.', imagenUrl: '/habito11.png', emojiRespaldo: '🍶', esBueno: true },
+    { titulo: 'Reutilizar hojas de cuaderno por ambos lados', descripcion: 'Salva árboles aprovechando todo el papel disponible.', imagenUrl: '/habito10.png', emojiRespaldo: '📝', esBueno: true },
+    { titulo: 'Llevar termo propio a la escuela', descripcion: 'Evita comprar botellas desechables todos los días.', imagenUrl: '/habito11.png', emojiRespaldo: '🥤', esBueno: true },
     { titulo: 'Quemar basura o hojas secas', descripcion: 'Libera humo tóxico que contamina el aire que respiramos.', imagenUrl: '/habito12.png', emojiRespaldo: '🔥', esBueno: false },
-    { titulo: 'Plantar árboles y cuidar macetas', descripcion: 'Los árboles limpian el aire y dan sombra fresca.', imagenUrl: '/habito13.png', emojiRespaldo: '🌳', esBueno: true },
+    { titulo: 'Plantar árboles y cuidar macetas', descripcion: 'Los árboles limpian el aire y dan sombra fresca.', imagenUrl: '/habito13.png', emojiRespaldo: '🌱', esBueno: true },
     { titulo: 'Tirar aceite de cocina por el fregadero', descripcion: 'Una sola gota contamina miles de litros de agua.', imagenUrl: '/habito14.png', emojiRespaldo: '🛢️', esBueno: false },
     { titulo: 'Donar juguetes y ropa que ya no usas', descripcion: 'Alarga la vida útil de los objetos y ayuda a otros niños.', imagenUrl: '/habito15.png', emojiRespaldo: '🧸', esBueno: true },
     { titulo: 'Dejar el refrigerador abierto pensando qué comer', descripcion: 'Hace que el motor trabaje el doble y gaste mucha luz.', imagenUrl: '/habito16.png', emojiRespaldo: '🧊', esBueno: false },
     { titulo: 'Caminar o usar bicicleta en distancias cortas', descripcion: 'No produce humo y fortalece tu salud.', imagenUrl: '/habito17.png', emojiRespaldo: '🚲', esBueno: true },
     { titulo: 'Tirar pilas en la basura común', descripcion: 'Sus químicos tóxicos filtran y dañan la tierra.', imagenUrl: '/habito18.png', emojiRespaldo: '🔋', esBueno: false },
     { titulo: 'Aprovechar la luz natural del sol', descripcion: 'Abrir las cortinas de día evita encender focos innecesarios.', imagenUrl: '/habito19.png', emojiRespaldo: '☀️', esBueno: true },
-    { titulo: 'Hacer composta con restos de frutas', descripcion: 'Convierte desechos orgánicos en abono nutritivo.', imagenUrl: '/habito20.png', emojiRespaldo: '🌱', esBueno: true }
+    { titulo: 'Hacer composta con restos de frutas', descripcion: 'Convierte desechos orgánicos en abono nutritivo.', imagenUrl: '/habito20.png', emojiRespaldo: '🌻', esBueno: true }
   ];
 
   indiceHabito: number = 0;
@@ -566,7 +572,7 @@ export class Ambiente implements OnInit {
   esCorrectoHabito: boolean | null = null;
   aciertosHabitos: number = 0;
 
-  // --- 5 JUEGOS NUEVOS DE APRENDIZAJE Y CUIDADO AMBIENTAL ---
+  // --- 5 JUEGOS DINÁMICOS CON TRIVIAS, RETOS RELÁMPAGO (V/F) Y MISIONES ---
   juegosNuevosData: Record<
     'agua' | 'trivia' | 'ecosistema' | 'energia' | 'reforestacion',
     {
@@ -578,26 +584,32 @@ export class Ambiente implements OnInit {
   > = {
     agua: {
       icono: '💧',
-      titulo: 'Guardianes del Agua',
-      subtitulo: 'Resuelve cada situación para proteger cada gota de agua limpia.',
+      titulo: 'Guardianes del Agua (Misión Interactiva)',
+      subtitulo: 'Resuelve situaciones reales, retos relámpago y protege cada gota.',
       preguntas: [
-        { enunciado: 'Notas que una llave del baño gotea sin parar ("plic, plic"). ¿Qué haces?', pista: 'Una llave goteando pierde hasta 30 litros al día.', opciones: ['Avisar a un adulto para cambiar el empaque', 'Ignorarla porque es solo una gotita', 'Poner un juguete debajo'], indiceCorrecto: 0 },
-        { enunciado: '¿Cuál es la mejor hora del día para regar las plantas del jardín?', pista: 'Evita que el sol fuerte evapore el agua rápido.', opciones: ['Al mediodía con mucho sol', 'Temprano en la mañana o al anochecer', 'A las 2 de la tarde'], indiceCorrecto: 1 },
-        { enunciado: 'Vas a lavar una manzana y una pera. ¿Cómo ahorras más agua?', pista: 'No dejes correr el chorro sin parar.', opciones: ['En un recipiente con agua limpia', 'Bajo el chorro abierto 5 minutos', 'Con manguera'], indiceCorrecto: 0 },
-        { enunciado: '¿Qué porcentaje del agua de nuestro planeta es agua dulce disponible para beber?', pista: 'Casi toda el agua de la Tierra es salada en los océanos.', opciones: ['Más del 80%', 'Menos del 3%', 'La mitad exacta (50%)'], indiceCorrecto: 1 },
-        { enunciado: 'Si llueve fuerte en tu casa, ¿cómo puedes aprovechar esa agua?', pista: 'El agua pluvial es excelente para limpieza y riego.', opciones: ['Recolectándola en cubetas limpias', 'Dejándola ir toda por la coladera', 'Mezclándola con basura'], indiceCorrecto: 0 }
+        { tipo: 'accion', enunciado: 'Notas que una llave del baño gotea sin parar ("plic, plic"). ¿Qué haces?', pista: 'Una llave goteando pierde hasta 30 litros al día.', opciones: ['Avisar a un adulto para cambiar el empaque', 'Ignorarla porque es solo una gotita', 'Poner un juguete debajo'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Regar el jardín al mediodía con sol fuerte ahorra más agua.', pista: 'El calor del mediodía evapora el agua antes de que llegue a las raíces.', opciones: ['Verdadero', 'Falso (Es mejor temprano o al anochecer)'], indiceCorrecto: 1 },
+        { tipo: 'accion', enunciado: 'Vas a lavar una manzana y una pera. ¿Cómo ahorras más agua?', pista: 'No dejes correr el chorro sin parar.', opciones: ['En un recipiente con agua limpia', 'Bajo el chorro abierto 5 minutos', 'Con manguera'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Qué porcentaje del agua de nuestro planeta es agua dulce disponible para beber?', pista: 'Casi toda el agua de la Tierra es salada en los océanos.', opciones: ['Más del 80%', 'Menos del 3%', 'La mitad exacta (50%)'], indiceCorrecto: 1 },
+        { tipo: 'accion', enunciado: 'Si llueve fuerte en tu casa, ¿cómo puedes aprovechar esa agua?', pista: 'El agua pluvial es excelente para limpieza y riego.', opciones: ['Recolectándola en cubetas limpias', 'Dejándola ir toda por la coladera', 'Mezclándola con basura'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Cerrar la llave mientras te enjabonas las manos ahorra hasta 12 litros por minuto.', pista: 'Solo necesitas abrirla para mojar y enjuagar.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 }
       ]
     },
     trivia: {
       icono: '🌍',
-      titulo: 'Triviaventura Climática',
-      subtitulo: 'Demuestra cuánto sabes sobre la Tierra, los bosques y el clima.',
+      titulo: 'Triviaventura Climática (10 Retos)',
+      subtitulo: 'Supera trivias y desafíos relámpago sobre la Tierra, los bosques y el clima.',
       preguntas: [
-        { enunciado: '¿Qué gas absorben los árboles para ayudarnos a limpiar el aire?', pista: 'Es el gas que exhalamos al respirar.', opciones: ['Dióxido de carbono (CO2)', 'Helio', 'Vapor de oro'], indiceCorrecto: 0 },
-        { enunciado: '¿Qué significan las "3 R" de la ecología?', pista: 'Son tres acciones clave para generar menos basura.', opciones: ['Correr, Reír y Remar', 'Reducir, Reutilizar y Reciclar', 'Romper, Regar y Recoger'], indiceCorrecto: 1 },
-        { enunciado: '¿Por qué son tan importantes las abejas para los ecosistemas?', pista: 'Viajan de flor en flor llevando polen.', opciones: ['Porque polinizan flores y cultivos de alimentos', 'Porque fabrican plástico', 'Porque comen hojas secas'], indiceCorrecto: 0 },
-        { enunciado: '¿Qué capa de la atmósfera nos protege de los rayos ultravioleta del Sol?', pista: 'Está muy arriba en el cielo.', opciones: ['Capa de Ozono', 'Capa de Nubes bajas', 'Corteza terrestre'], indiceCorrecto: 0 },
-        { enunciado: '¿Cuánto tiempo tarda una botella de plástico en degradarse en la naturaleza?', pista: 'Dura muchísimas generaciones humanas.', opciones: ['Unos 2 meses', 'Entre 100 y 500 años', 'Una semana'], indiceCorrecto: 1 }
+        { tipo: 'trivia', enunciado: '¿Qué gas absorben los árboles para ayudarnos a limpiar el aire?', pista: 'Es el gas que exhalamos al respirar.', opciones: ['Dióxido de carbono (CO2)', 'Helio', 'Vapor de oro'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Qué significan las "3 R" de la ecología?', pista: 'Son tres acciones clave para generar menos basura.', opciones: ['Correr, Reír y Remar', 'Reducir, Reutilizar y Reciclar', 'Romper, Regar y Recoger'], indiceCorrecto: 1 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: El vidrio puede reciclarse infinitas veces sin perder su calidad.', pista: 'Por eso los frascos de vidrio son súper ecológicos.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Por qué son tan importantes las abejas para los ecosistemas?', pista: 'Viajan de flor en flor llevando polen.', opciones: ['Porque polinizan flores y cultivos de alimentos', 'Porque fabrican plástico', 'Porque comen hojas secas'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Qué capa de la atmósfera nos protege de los rayos ultravioleta del Sol?', pista: 'Está muy arriba en el cielo.', opciones: ['Capa de Ozono', 'Capa de Nubes bajas', 'Corteza terrestre'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Cuánto tiempo tarda una botella de plástico en degradarse en la naturaleza?', pista: 'Dura muchísimas generaciones humanas.', opciones: ['Unos 2 meses', 'Entre 100 y 500 años', 'Una semana'], indiceCorrecto: 1 },
+        { tipo: 'trivia', enunciado: '¿Qué animal marino suele confundir las bolsas de plástico flotando con medusas?', pista: 'Tienen caparazón y viajan miles de kilómetros por los océanos.', opciones: ['Tortugas marinas', 'Tiburones blancos', 'Estrellas de mar'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Una sola pila alcalina tirada en la tierra puede contaminar miles de litros de agua.', pista: 'Contienen metales pesados como mercurio o zinc.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Cuál es el pulmón verde más grande de América del Sur?', pista: 'Es una selva tropical gigante atravesada por un río caudaloso.', opciones: ['La Selva Amazónica', 'El Desierto de Atacama', 'La Cordillera Blanca'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: 'Vas al supermercado con tu familia. ¿Cuál es la decisión más ecológica?', pista: 'Evita envases innecesarios.', opciones: ['Llevar bolsas de tela y elegir frutas sueltas', 'Pedir doble bolsa plástica para todo', 'Comprar botellas individuales'], indiceCorrecto: 0 }
       ]
     },
     ecosistema: {
@@ -605,11 +617,12 @@ export class Ambiente implements OnInit {
       titulo: 'Cadena de Vida (Ecosistemas)',
       subtitulo: 'Identifica el papel de cada ser vivo en el equilibrio natural.',
       preguntas: [
-        { enunciado: '¿Cómo fabrican su propio alimento las plantas verdes?', pista: 'Necesitan luz solar, agua y aire.', opciones: ['Mediante la fotosíntesis', 'Cazando insectos grandes', 'Comiendo piedras'], indiceCorrecto: 0 },
-        { enunciado: 'Los hongos y lombrices transforman hojas muertas en tierra fértil. Son:', pista: 'Cierran el ciclo devolviendo nutrientes al suelo.', opciones: ['Descomponedores', 'Depredadores marinos', 'Herbívoros'], indiceCorrecto: 0 },
-        { enunciado: 'Un conejo que come únicamente pasto y zanahorias es un animal:', pista: 'Se alimenta solo de vegetales.', opciones: ['Herbívoro', 'Carnívoro', 'Descomponedor'], indiceCorrecto: 0 },
-        { enunciado: '¿Qué ocurre en un bosque si desaparecen todos los depredadores naturales?', pista: 'Se rompe el equilibrio de población.', opciones: ['Aumentan demasiado los herbívoros y se acaban las plantas', 'No pasa absolutamente nada', 'Crecen más árboles mágicamente'], indiceCorrecto: 0 },
-        { enunciado: '¿Cuál es el hogar natural donde viven juntos seres vivos y su entorno?', pista: 'Puede ser un bosque, un desierto o un arrecife.', opciones: ['Ecosistema', 'Laboratorio', 'Fábrica'], indiceCorrecto: 0 }
+        { tipo: 'trivia', enunciado: '¿Cómo fabrican su propio alimento las plantas verdes?', pista: 'Necesitan luz solar, agua y aire.', opciones: ['Mediante la fotosíntesis', 'Cazando insectos grandes', 'Comiendo piedras'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: 'Los hongos y lombrices transforman hojas muertas en tierra fértil. Son:', pista: 'Cierran el ciclo devolviendo nutrientes al suelo.', opciones: ['Descomponedores', 'Depredadores marinos', 'Herbívoros'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Los arrecifes de coral son ecosistemas marinos que albergan miles de especies.', pista: 'Funcionan como guarderías del océano.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: 'Un conejo que come únicamente pasto y zanahorias es un animal:', pista: 'Se alimenta solo de vegetales.', opciones: ['Herbívoro', 'Carnívoro', 'Descomponedor'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: '¿Qué ocurre en un bosque si desaparecen todos los depredadores naturales?', pista: 'Se rompe el equilibrio de población.', opciones: ['Aumentan demasiado los herbívoros y se acaban las plantas', 'No pasa absolutamente nada', 'Crecen más árboles mágicamente'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Cuál es el hogar natural donde viven juntos seres vivos y su entorno?', pista: 'Puede ser un bosque, un desierto o un arrecife.', opciones: ['Ecosistema', 'Laboratorio', 'Fábrica'], indiceCorrecto: 0 }
       ]
     },
     energia: {
@@ -617,23 +630,25 @@ export class Ambiente implements OnInit {
       titulo: 'Detector de Energía Verde',
       subtitulo: 'Elige fuentes de energía limpia que no contaminen la atmósfera.',
       preguntas: [
-        { enunciado: '¿Qué energía limpia aprovecha la fuerza del viento con grandes molinos?', pista: 'Su nombre viene de Eolo, dios del viento.', opciones: ['Energía Eólica', 'Energía de Carbón', 'Energía de Gasolina'], indiceCorrecto: 0 },
-        { enunciado: 'Los paneles colocados en los techos capturan luz para hacer electricidad. Es:', pista: 'Proviene de nuestra estrella más cercana.', opciones: ['Energía Solar', 'Energía Nuclear', 'Energía Fósil'], indiceCorrecto: 0 },
-        { enunciado: '¿Qué energía aprovecha el movimiento del agua de los ríos y presas?', pista: '"Hidro" significa agua.', opciones: ['Energía Hidroeléctrica', 'Energía Térmica de carbón', 'Energía Química'], indiceCorrecto: 0 },
-        { enunciado: '¿Cuál de estas acciones ayuda a reducir el consumo eléctrico en casa?', pista: 'Piensa en la eficiencia energética.', opciones: ['Usar focos LED ahorradores', 'Prender todas las luces de día', 'Dejar la TV encendida sin verla'], indiceCorrecto: 0 },
-        { enunciado: '¿Por qué el carbón y el petróleo se llaman combustibles fósiles no renovables?', pista: 'Tardaron millones de años en formarse bajo tierra.', opciones: ['Porque se agotan y contaminan al quemarse', 'Porque crecen en los árboles', 'Porque son infinitos'], indiceCorrecto: 0 }
+        { tipo: 'trivia', enunciado: '¿Qué energía limpia aprovecha la fuerza del viento con grandes molinos?', pista: 'Su nombre viene de Eolo, dios del viento.', opciones: ['Energía Eólica', 'Energía de Carbón', 'Energía de Gasolina'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: 'Los paneles colocados en los techos capturan luz para hacer electricidad. Es:', pista: 'Proviene de nuestra estrella más cercana.', opciones: ['Energía Solar', 'Energía Nuclear', 'Energía Fósil'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Los aparatos apagados pero enchufados siguen consumiendo "energía vampiro".', pista: 'Desconectar cargadores que no se usan ahorra electricidad.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Qué energía aprovecha el movimiento del agua de los ríos y presas?', pista: '"Hidro" significa agua.', opciones: ['Energía Hidroeléctrica', 'Energía Térmica de carbón', 'Energía Química'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: '¿Cuál de estas acciones ayuda a reducir el consumo eléctrico en casa?', pista: 'Piensa en la eficiencia energética.', opciones: ['Usar focos LED ahorradores', 'Prender todas las luces de día', 'Dejar la TV encendida sin verla'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: '¿Por qué el carbón y el petróleo se llaman combustibles fósiles no renovables?', pista: 'Tardaron millones de años en formarse bajo tierra.', opciones: ['Porque se agotan y contaminan al quemarse', 'Porque crecen en los árboles', 'Porque son infinitos'], indiceCorrecto: 0 }
       ]
     },
     reforestacion: {
-      icono: '🌲',
-      titulo: 'Misión Reforestación',
-      subtitulo: 'Completa cada paso para plantar y cuidar un árbol desde cero.',
+      icono: '🌳',
+      titulo: 'Misión Reforestación (Paso a Paso)',
+      subtitulo: 'Completa cada etapa para plantar y cuidar un árbol desde cero.',
       preguntas: [
-        { enunciado: 'Paso 1: Vas a plantar un árbol en tu comunidad. ¿Qué especie debes elegir?', pista: 'Debe adaptarse al clima y fauna del lugar.', opciones: ['Un árbol nativo de tu región', 'Una planta de plástico', 'Cualquier árbol sin raíces'], indiceCorrecto: 0 },
-        { enunciado: 'Paso 2: ¿De qué tamaño debe ser el hoyo en la tierra para plantar el arbolito?', pista: 'Las raíces necesitan espacio suelto para crecer.', opciones: ['El doble de ancho que el cepellón de raíces', 'De apenas 1 centímetro', 'Sin hacer hoyo, encima del cemento'], indiceCorrecto: 0 },
-        { enunciado: 'Paso 3: ¿Qué debes colocar alrededor del tronco para conservar la humedad?', pista: 'Protege la tierra del sol directo.', opciones: ['Hojas secas o acolchado orgánico (mulch)', 'Bolsas de plástico', 'Sal de cocina'], indiceCorrecto: 0 },
-        { enunciado: 'Paso 4: Durante su primer año de vida, ¿qué necesita el arbolito joven?', pista: 'Aún no tiene raíces muy profundas.', opciones: ['Riego constante y protección contra pisoteos', 'Que le corten todas sus hojas', 'Nada de luz solar'], indiceCorrecto: 0 },
-        { enunciado: 'Paso 5: Cuando el árbol crece adulto, ¿qué beneficio nos regala cada día?', pista: 'Es un pulmón natural para la ciudad.', opciones: ['Produce oxígeno, da sombra y hogar a aves', 'Consume todo el oxígeno', 'Produce humo'], indiceCorrecto: 0 }
+        { tipo: 'accion', enunciado: 'Paso 1: Vas a plantar un árbol en tu comunidad. ¿Qué especie debes elegir?', pista: 'Debe adaptarse al clima y fauna del lugar.', opciones: ['Un árbol nativo de tu región', 'Una planta de plástico', 'Cualquier árbol sin raíces'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: 'Paso 2: ¿De qué tamaño debe ser el hoyo en la tierra para plantar el arbolito?', pista: 'Las raíces necesitan espacio suelto para crecer.', opciones: ['El doble de ancho que el cepellón de raíces', 'De apenas 1 centímetro', 'Sin hacer hoyo, encima del cemento'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: 'Paso 3: ¿Qué debes colocar alrededor del tronco para conservar la humedad?', pista: 'Protege la tierra del sol directo.', opciones: ['Hojas secas o acolchado orgánico (mulch)', 'Bolsas de plástico', 'Sal de cocina'], indiceCorrecto: 0 },
+        { tipo: 'verdadero_falso', enunciado: '⚡ RETO RELÁMPAGO: Un árbol maduro puede absorber hasta 22 kg de CO2 al año y producir oxígeno.', pista: 'Por eso reforestar combate el cambio climático.', opciones: ['Verdadero', 'Falso'], indiceCorrecto: 0 },
+        { tipo: 'accion', enunciado: 'Paso 4: Durante su primer año de vida, ¿qué necesita el arbolito joven?', pista: 'Aún no tiene raíces muy profundas.', opciones: ['Riego constante y protección contra pisoteos', 'Que le corten todas sus hojas', 'Nada de luz solar'], indiceCorrecto: 0 },
+        { tipo: 'trivia', enunciado: 'Paso 5: Cuando el árbol crece adulto, ¿qué beneficio nos regala cada día?', pista: 'Es un pulmón natural para la ciudad.', opciones: ['Produce oxígeno, da sombra y hogar a aves', 'Consume todo el oxígeno', 'Produce humo'], indiceCorrecto: 0 }
       ]
     }
   };
@@ -644,25 +659,33 @@ export class Ambiente implements OnInit {
   mostrarPistaJuego: boolean = false;
 
   async ngOnInit(): Promise<void> {
+    this.puntosSub = this.firebaseService.puntos$.subscribe((pts) => {
+      this.puntosTotales = pts;
+      this.cdr.detectChanges();
+    });
+
     const nube = await this.firebaseService.obtenerDatosUsuario();
     if (nube) {
-      this.puntosTotales = Number(nube.puntos ?? 0);
-      this.diasRacha = Number(nube.rachaDias ?? 0);
+      this.puntosTotales = Number(nube.puntos ?? this.puntosTotales ?? 0);
+      this.diasRacha = Number(nube.racha ?? nube.rachaDias ?? 0);
       if (Array.isArray(nube.manualidadesCompletadas)) {
         nube.manualidadesCompletadas.forEach((id: string) =>
           this.manualidadesCompletadas.add(id)
         );
       }
+      this.cdr.detectChanges();
       return;
     }
 
-    const puntosGuardados = localStorage.getItem('apilando_puntos');
-    if (puntosGuardados !== null) {
-      this.puntosTotales = Number(puntosGuardados);
-    }
     const rachaGuardada = localStorage.getItem('apilando_racha');
     if (rachaGuardada !== null) {
       this.diasRacha = Number(rachaGuardada);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.puntosSub) {
+      this.puntosSub.unsubscribe();
     }
   }
 
@@ -674,19 +697,24 @@ export class Ambiente implements OnInit {
     this.mostrarPistaJuego = false;
   }
 
-  // Fallback automático si la imagen tiene extensión .jpg o .jpeg en public/
+  // Fallback automático inteligente: prueba .png -> .jpg -> .webp -> .jpeg en public/
   manejarErrorImagen(event: Event, rutaOriginal: string): void {
     const img = event.target as HTMLImageElement;
+    const baseSinExt = rutaOriginal.replace(/\.(png|jpg|jpeg|webp)$/i, '');
 
-    if (!img.dataset['intentadoJpg'] && rutaOriginal.endsWith('.png')) {
+    if (!img.dataset['intentadoJpg']) {
       img.dataset['intentadoJpg'] = 'true';
-      img.src = rutaOriginal.replace('.png', '.jpg');
+      img.src = `${baseSinExt}.jpg`;
       return;
     }
-
-    if (!img.dataset['intentadoJpeg'] && rutaOriginal.endsWith('.png')) {
+    if (!img.dataset['intentadoWebp']) {
+      img.dataset['intentadoWebp'] = 'true';
+      img.src = `${baseSinExt}.webp`;
+      return;
+    }
+    if (!img.dataset['intentadoJpeg']) {
       img.dataset['intentadoJpeg'] = 'true';
-      img.src = rutaOriginal.replace('.png', '.jpeg');
+      img.src = `${baseSinExt}.jpeg`;
       return;
     }
 
@@ -715,7 +743,7 @@ export class Ambiente implements OnInit {
     this.cerrarManualidad();
   }
 
-  // --- LÓGICA JUEGO 1: BOSQUE ENCANTADO ---
+  // --- LÓGICA JUEGO 1: BOSQUE ENCANTADO CON COMBOS ---
   clasificarResiduo(categoria: 'organico' | 'reciclable' | 'peligroso'): void {
     if (this.esCorrectoBosque !== null) return;
     const actual = this.objetosBosque[this.indiceBosque];
@@ -723,11 +751,18 @@ export class Ambiente implements OnInit {
     if (categoria === actual.categoriaCorrecta) {
       this.esCorrectoBosque = true;
       this.aciertosBosque++;
-      this.sumarPuntos(10);
-      this.feedbackBosque = `¡Excelente! "${actual.nombre}" va en ${categoria.toUpperCase()} (+10 Pts)`;
+      this.comboActual++;
+      const bonoCombo = this.comboActual >= 3 ? 5 : 0;
+      const ganado = 10 + bonoCombo;
+      this.sumarPuntos(ganado);
+      this.feedbackBosque =
+        bonoCombo > 0
+          ? `🔥 ¡COMBO x${this.comboActual}! "${actual.nombre}" en ${categoria.toUpperCase()} (+${ganado} Pts)`
+          : `¡Excelente! "${actual.nombre}" va en ${categoria.toUpperCase()} (+10 Pts)`;
       this.lanzarConfeti();
     } else {
       this.esCorrectoBosque = false;
+      this.comboActual = 0;
       this.feedbackBosque = `¡Ups! "${actual.nombre}" pertenece al contenedor ${actual.categoriaCorrecta.toUpperCase()}.`;
     }
 
@@ -735,10 +770,11 @@ export class Ambiente implements OnInit {
       this.esCorrectoBosque = null;
       this.feedbackBosque = '';
       this.indiceBosque = (this.indiceBosque + 1) % this.objetosBosque.length;
-    }, 1400);
+      this.cdr.detectChanges();
+    }, 1300);
   }
 
-  // --- LÓGICA JUEGO 2: BUENOS Y MALOS HÁBITOS ---
+  // --- LÓGICA JUEGO 2: BUENOS Y MALOS HÁBITOS CON COMBOS ---
   evaluarHabito(esBuenoElegido: boolean): void {
     if (this.esCorrectoHabito !== null) return;
     const actual = this.habitosEco[this.indiceHabito];
@@ -746,11 +782,18 @@ export class Ambiente implements OnInit {
     if (esBuenoElegido === actual.esBueno) {
       this.esCorrectoHabito = true;
       this.aciertosHabitos++;
-      this.sumarPuntos(10);
-      this.feedbackHabito = '¡Muy bien identificado, Guardián! (+10 Pts)';
+      this.comboActual++;
+      const bonoCombo = this.comboActual >= 3 ? 5 : 0;
+      const ganado = 10 + bonoCombo;
+      this.sumarPuntos(ganado);
+      this.feedbackHabito =
+        bonoCombo > 0
+          ? `🔥 ¡RACHA x${this.comboActual}! ¡Muy bien identificado, Guardián! (+${ganado} Pts)`
+          : '¡Muy bien identificado, Guardián! (+10 Pts)';
       this.lanzarConfeti();
     } else {
       this.esCorrectoHabito = false;
+      this.comboActual = 0;
       this.feedbackHabito = actual.esBueno
         ? 'En realidad este es un Hábito Bueno que ayuda al planeta.'
         : '¡Cuidado! Este es un Hábito Malo que debemos evitar.';
@@ -760,10 +803,11 @@ export class Ambiente implements OnInit {
       this.esCorrectoHabito = null;
       this.feedbackHabito = '';
       this.indiceHabito = (this.indiceHabito + 1) % this.habitosEco.length;
-    }, 1400);
+      this.cdr.detectChanges();
+    }, 1300);
   }
 
-  // --- LÓGICA DE LOS 5 JUEGOS NUEVOS ---
+  // --- LÓGICA DE LOS 5 JUEGOS DINÁMICOS ---
   get juegoNuevoActivo() {
     if (
       this.tabActiva === 'agua' ||
@@ -782,14 +826,20 @@ export class Ambiente implements OnInit {
     if (!juego || this.esCorrectoJuegoNuevo !== null) return;
 
     const pregunta = juego.preguntas[this.indiceJuegoNuevo];
-
     if (indiceOpcion === pregunta.indiceCorrecto) {
       this.esCorrectoJuegoNuevo = true;
-      this.sumarPuntos(15);
-      this.feedbackJuegoNuevo = '¡Respuesta correcta, Guardián Ambiental! (+15 Pts)';
+      this.comboActual++;
+      const bonoCombo = this.comboActual >= 3 ? 5 : 0;
+      const ganado = 15 + bonoCombo;
+      this.sumarPuntos(ganado);
+      this.feedbackJuegoNuevo =
+        bonoCombo > 0
+          ? `🔥 ¡COMBO x${this.comboActual}! ¡Respuesta correcta, Guardián! (+${ganado} Pts)`
+          : '¡Respuesta correcta, Guardián Ambiental! (+15 Pts)';
       this.lanzarConfeti();
     } else {
       this.esCorrectoJuegoNuevo = false;
+      this.comboActual = 0;
       this.feedbackJuegoNuevo = `La respuesta correcta era: "${pregunta.opciones[pregunta.indiceCorrecto]}"`;
     }
 
@@ -798,28 +848,34 @@ export class Ambiente implements OnInit {
       this.feedbackJuegoNuevo = '';
       this.mostrarPistaJuego = false;
       this.indiceJuegoNuevo = (this.indiceJuegoNuevo + 1) % juego.preguntas.length;
-    }, 1500);
+      this.cdr.detectChanges();
+    }, 1400);
   }
 
   private async sumarPuntos(cantidad: number): Promise<void> {
     this.puntosSesion += cantidad;
-    this.puntosTotales += cantidad;
-    localStorage.setItem('apilando_puntos', String(this.puntosTotales));
-
     const progEco = Number(localStorage.getItem('apilando_progreso_eco') || 0);
     const nuevoProgEco = Math.min(21, progEco + 1);
     localStorage.setItem('apilando_progreso_eco', String(nuevoProgEco));
 
-    await this.firebaseService.registrarActividadCompletada(0, {
-      puntos: this.puntosTotales,
-      progresoEco: nuevoProgEco,
-      manualidadesCompletadas: Array.from(this.manualidadesCompletadas)
-    });
+    const actualizado = await this.firebaseService.registrarActividadCompletada(
+      cantidad,
+      {
+        progresoEco: nuevoProgEco,
+        manualidadesCompletadas: Array.from(this.manualidadesCompletadas)
+      },
+      'Ambiente'
+    );
 
-    const actualizado = await this.firebaseService.obtenerDatosUsuario();
-    if (actualizado?.rachaDias !== undefined) {
-      this.diasRacha = Number(actualizado.rachaDias);
+    if (actualizado) {
+      this.puntosTotales = Number(actualizado.puntos ?? this.puntosTotales);
+      if (actualizado.racha !== undefined) {
+        this.diasRacha = Number(actualizado.racha);
+      }
+    } else {
+      this.puntosTotales = await this.firebaseService.sumarPuntos(cantidad);
     }
+    this.cdr.detectChanges();
   }
 
   private lanzarConfeti(): void {
