@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { FirebaseService } from '../../services/firebase.service';
 })
 export class Login {
   private firebaseService = inject(FirebaseService);
+  private cdr = inject(ChangeDetectorRef);
 
   email = '';
   password = '';
@@ -26,8 +27,8 @@ export class Login {
 
   async iniciarSesion() {
     if (this.cargando) return;
-
     const correoLimpio = this.email.trim().toLowerCase();
+
     if (!correoLimpio || !this.password) {
       this.errorMsg = 'Por favor completa tu correo y contraseña.';
       return;
@@ -40,49 +41,74 @@ export class Login {
       await setPersistence(auth, browserLocalPersistence);
       const cred = await signInWithEmailAndPassword(auth, correoLimpio, this.password);
       const uidFinal = cred.user.uid;
+      const hoy = this.firebaseService.obtenerFechaHoyISO();
 
-      // Guarda sesión mínima inmediata para que ningún Guard bloquee el acceso
-      localStorage.setItem(
-        'usuario_apilando',
-        JSON.stringify({ uid: uidFinal, email: correoLimpio, correo: correoLimpio })
-      );
+      // Precarga local inmediata para entrar sin esperas
+      const previoRaw = localStorage.getItem('usuario_apilando');
+      let previo: any = null;
+      if (previoRaw) {
+        try {
+          const parsed = JSON.parse(previoRaw);
+          if ((parsed.email || parsed.correo || '').toLowerCase() === correoLimpio || parsed.uid === uidFinal) {
+            previo = parsed;
+          }
+        } catch {}
+      }
 
-      // Descarga datos del usuario desde Firestore (con protección anti-bloqueo)
-      let datosNube = await this.firebaseService.obtenerDatosUsuario();
-
-      if (!datosNube && uidFinal) {
-        const nombreFallback = correoLimpio.split('@')[0] || 'Estudiante';
-        datosNube = await this.firebaseService.inicializarUsuarioNuevo(
-          uidFinal,
-          nombreFallback,
-          7,
-          correoLimpio
+      if (!previo) {
+        localStorage.setItem(
+          'usuario_apilando',
+          JSON.stringify({ uid: uidFinal, email: correoLimpio, correo: correoLimpio, nombre: correoLimpio.split('@')[0], edad: 7 })
         );
       }
 
-      if (datosNube && typeof (this.authService as any).setCachePerfil === 'function') {
-        (this.authService as any).setCachePerfil({
-          nombre: datosNube.nombre,
-          edad: datosNube.edad,
-          email: correoLimpio,
-          correo: correoLimpio,
-          avatar: datosNube.avatarSeleccionado || 'avatar 1.png',
-          rachaDias: datosNube.racha ?? datosNube.rachaDias ?? 1,
-          ultimoAcceso: new Date().toISOString().split('T')[0],
-          puntos: datosNube.puntos ?? 0,
-          comprasIds: datosNube.comprasIds ?? datosNube.desbloqueados ?? [],
-          articulosColocados: datosNube.articulosColocados ?? []
-        });
-      }
+      const sincronizarNube = async () => {
+        let datosNube = await this.firebaseService.obtenerDatosUsuario(uidFinal, correoLimpio);
+        if (!datosNube && uidFinal) {
+          const nombreFallback = correoLimpio.split('@')[0] || 'Estudiante';
+          datosNube = await this.firebaseService.inicializarUsuarioNuevo(
+            uidFinal,
+            nombreFallback,
+            7,
+            correoLimpio
+          );
+        }
 
-      localStorage.setItem(
-        'perfil_usuario',
-        JSON.stringify({
-          nombre: datosNube?.nombre || correoLimpio.split('@')[0],
-          edad: datosNube?.edad || 7,
-          correo: correoLimpio
-        })
-      );
+        if (datosNube) {
+          this.authService.setCachePerfil({
+            nombre: datosNube.nombre,
+            edad: datosNube.edad,
+            email: correoLimpio,
+            correo: correoLimpio,
+            avatar: datosNube.avatarSeleccionado || 'avatar 1.png',
+            rachaDias: Number(datosNube.racha ?? datosNube.rachaDias ?? 1),
+            ultimoAcceso: datosNube.ultimoAcceso || datosNube.ultimaFechaConexion || hoy,
+            puntos: Number(datosNube.puntos ?? 0),
+            comprasIds: datosNube.comprasIds ?? datosNube.desbloqueados ?? [],
+            articulosColocados: (datosNube.articulosColocados as any[]) ?? []
+          });
+          localStorage.setItem(
+            'perfil_usuario',
+            JSON.stringify({
+              uid: uidFinal,
+              nombre: datosNube.nombre,
+              edad: datosNube.edad,
+              correo: correoLimpio,
+              avatar: datosNube.avatarSeleccionado
+            })
+          );
+          if (datosNube.temaPastel) {
+            localStorage.setItem('apilando_tema_pastel', datosNube.temaPastel);
+            document.body.setAttribute('data-tema', datosNube.temaPastel);
+          }
+        }
+      };
+
+      // Espera máximo 500ms por Firestore; si tarda más, entra directo y sincroniza en vivo
+      await Promise.race([
+        sincronizarNube(),
+        new Promise((resolve) => setTimeout(resolve, 500))
+      ]);
 
       await this.router.navigate(['/panel']);
     } catch (err: any) {
@@ -103,6 +129,7 @@ export class Login {
       }
     } finally {
       this.cargando = false;
+      this.cdr.detectChanges();
     }
   }
 
