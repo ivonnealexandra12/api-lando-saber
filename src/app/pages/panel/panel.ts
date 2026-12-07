@@ -131,13 +131,13 @@ export class Panel implements OnInit, OnDestroy {
   );
   avatarSeleccionado: string = 'avatar 1.png';
 
-  // Catálogo Tiendita: 20 Accesorios + 30 Mascotas + 16 Accesorios Premium
+  // Catálogo Tiendita: 20 Accesorios (1.png..20.png) + 30 Mascotas + 16 Accesorios Premium
   catalogoTienda: ArticuloTienda[] = [
     ...Array.from({ length: 20 }, (_, i) => ({
       id: `acc_${i + 1}`,
       nombre: `Accesorio ${i + 1}`,
       tipo: 'accesorio' as const,
-      imagenUrl: `accesorio ${i + 1}.png`,
+      imagenUrl: `${i + 1}.png`,
       precio: 100 + i * 25,
       comprado: false
     })),
@@ -377,7 +377,10 @@ export class Panel implements OnInit, OnDestroy {
     });
 
     if (Array.isArray(datosFb.articulosColocados)) {
-      this.articulosColocados = datosFb.articulosColocados;
+      this.articulosColocados = datosFb.articulosColocados.map((c: any) => ({
+        ...c,
+        imagenUrl: String(c.imagenUrl || '').replace(/^\//, '')
+      }));
     }
 
     if (Array.isArray(datosFb.tareasDiaLista) && datosFb.tareasDiaLista.length > 0) {
@@ -503,7 +506,7 @@ export class Panel implements OnInit, OnDestroy {
     if (this.puntos < costo) {
       const faltan = costo - this.puntos;
       this.tipoMensajeTienda = 'error';
-      this.mensajeTienda = `⚠️ No tienes puntos suficientes. Te faltan ${faltan} Pts para el Protector de Racha (cuesta ${costo} Pts). ¡Sigue practicando en las materias!`;
+      this.mensajeTienda = `⚠️ No tienes puntos suficientes. Te faltan ${faltan} Pts para el Protector de Racha (cuesta ${costo} Pts). ¡Necesitas practicar más en las materias!`;
       this.mensajeRacha = `⚠️ Te faltan ${faltan} Pts para comprar el Protector de Racha. ¡Practica más para ganar puntos!`;
       setTimeout(() => {
         this.mensajeTienda = '';
@@ -540,26 +543,39 @@ export class Panel implements OnInit, OnDestroy {
 
   // ==================== IMÁGENES DESDE /public ====================
   obtenerUrlPublic(ruta: string): string {
-    const limpia = ruta.replace(/^\/+/, '');
+    const limpia = String(ruta || '').replace(/^\/+/, '');
     return encodeURI(limpia);
   }
 
   manejarErrorImagen(event: Event, rutaOriginal: string): void {
     const img = event.target as HTMLImageElement;
     const intento = Number(img.dataset['intento'] || '0');
-    const limpia = rutaOriginal.replace(/^\/+/, '');
+    const limpia = String(rutaOriginal || '').replace(/^\/+/, '');
+    const baseSinExt = limpia.replace(/\.(png|jpg|jpeg|webp)$/i, '');
 
     if (intento === 0) {
       img.dataset['intento'] = '1';
-      img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar '));
+      if (/^\d+$/.test(baseSinExt)) {
+        img.src = encodeURI(`accesorio ${baseSinExt}.png`);
+      } else if (/^accesorio\s+\d+$/i.test(baseSinExt)) {
+        const num = baseSinExt.replace(/\D+/g, '');
+        img.src = encodeURI(`${num}.png`);
+      } else if (/^avatar\s*/i.test(baseSinExt)) {
+        img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar '));
+      } else {
+        img.src = encodeURI(`${baseSinExt}.jpg`);
+      }
     } else if (intento === 1) {
       img.dataset['intento'] = '2';
-      img.src = encodeURI(limpia.replace(/\s+/g, ''));
+      img.src = encodeURI(`${baseSinExt}.jpg`);
     } else if (intento === 2) {
       img.dataset['intento'] = '3';
-      img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar').replace(/\s+/g, ''));
+      img.src = encodeURI(`${baseSinExt}.webp`);
     } else if (intento === 3) {
       img.dataset['intento'] = '4';
+      img.src = encodeURI(limpia.replace(/\s+/g, ''));
+    } else if (intento === 4) {
+      img.dataset['intento'] = '5';
       img.src = 'logo.png';
     }
   }
@@ -600,7 +616,7 @@ export class Panel implements OnInit, OnDestroy {
       tocarNota();
       this.synthInterval = setInterval(tocarNota, 500);
     } catch {
-      // Silencio si el navegador no soporta Web Audio
+      // Silencio si el navegador bloquea audio sin gesto previo
     }
   }
 
@@ -634,7 +650,6 @@ export class Panel implements OnInit, OnDestroy {
     this.inicializarMusicaPublic();
     const audio = this.audioMusicaFondo!;
     audio.play().catch(() => {
-      // Si public/musica.mp3 no está disponible aún, suena melodía suave integrada
       this.iniciarMelodiaRespaldo();
     });
   }
