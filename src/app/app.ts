@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterOutlet, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Unsubscribe } from 'firebase/firestore';
+import { doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { onAuthStateChanged, Unsubscribe as AuthUnsubscribe } from 'firebase/auth';
-import { auth } from './firebase';
+import { auth, db } from './firebase';
 import { UsoAppService, RecordatorioTareaActivo } from './services/uso-app.service';
-import { FirebaseService, TemaPastel } from './services/firebase.service';
+
+type TemaPastel = 'rosa' | 'cielo' | 'menta' | 'lavanda';
 
 @Component({
   selector: 'app-root',
@@ -27,40 +28,41 @@ export class AppComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private unsubFirestore: Unsubscribe | null = null;
   private unsubAuth: AuthUnsubscribe | null = null;
+  private intervaloTema: any = null;
 
   constructor(
     public usoApp: UsoAppService,
-    private firebaseService: FirebaseService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    // 1. Aplicar de inmediato el último tema guardado para evitar parpadeos al navegar
-    this.aplicarTemaGlobal(this.firebaseService.obtenerTemaActual());
+    // 1. Aplicar inmediatamente el tema guardado
+    this.sincronizarTemaDesdeLocal();
 
-    // 2. Escuchar cualquier cambio de tema emitido desde el Panel o desde Firebase
-    this.subs.push(
-      this.firebaseService.temaPastel$.subscribe((tema: TemaPastel) => {
-        this.aplicarTemaGlobal(tema);
-      })
-    );
+    // 2. Vigilar cambios locales de tema al instante en cualquier pantalla
+    this.intervaloTema = setInterval(() => {
+      this.sincronizarTemaDesdeLocal();
+    }, 400);
 
-    // 3. Mantener sincronizado el listener de Firestore cuando el usuario inicia o recarga sesión
+    // 3. Escuchar cambios en tiempo real desde Firestore cuando haya sesión activa
     this.unsubAuth = onAuthStateChanged(auth, (user) => {
       if (this.unsubFirestore) {
         this.unsubFirestore();
         this.unsubFirestore = null;
       }
       if (user?.uid) {
-        this.unsubFirestore = this.firebaseService.escucharDatosUsuario((datos) => {
-          if (datos.temaPastel) {
-            this.aplicarTemaGlobal(datos.temaPastel);
+        this.unsubFirestore = onSnapshot(doc(db, `usuarios/${user.uid}`), (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as any;
+            if (data?.temaPastel) {
+              this.aplicarTemaGlobal(data.temaPastel);
+            }
           }
-        }, user.uid);
+        });
       }
     });
 
-    // 4. Monitoreo de tiempo de pantalla y recordatorios de tareas
+    // 4. Monitoreo de tiempo de pantalla y recordatorios
     this.usoApp.iniciarMonitoreoGlobal();
     this.subs.push(
       this.usoApp.pantallaBloqueada$.subscribe((bloqueada: boolean) => {
@@ -79,16 +81,32 @@ export class AppComponent implements OnInit, OnDestroy {
     this.subs.forEach((s) => s.unsubscribe());
     if (this.unsubFirestore) this.unsubFirestore();
     if (this.unsubAuth) this.unsubAuth();
+    if (this.intervaloTema) clearInterval(this.intervaloTema);
     this.usoApp.detenerMonitoreo();
   }
 
-  private aplicarTemaGlobal(tema: TemaPastel): void {
+  private sincronizarTemaDesdeLocal(): void {
+    let tema: string | null = localStorage.getItem('apilando_tema_pastel');
+    if (!tema) {
+      const raw = localStorage.getItem('usuario_apilando');
+      if (raw) {
+        try {
+          tema = JSON.parse(raw)?.temaPastel || null;
+        } catch {}
+      }
+    }
+    this.aplicarTemaGlobal((tema as TemaPastel) || 'menta');
+  }
+
+  private aplicarTemaGlobal(tema: string): void {
     const temaValido: TemaPastel = ['rosa', 'cielo', 'menta', 'lavanda'].includes(tema)
-      ? tema
+      ? (tema as TemaPastel)
       : 'menta';
-    localStorage.setItem('apilando_tema_pastel', temaValido);
-    document.body.setAttribute('data-tema', temaValido);
-    document.documentElement.setAttribute('data-tema', temaValido);
+    if (document.body.getAttribute('data-tema') !== temaValido) {
+      localStorage.setItem('apilando_tema_pastel', temaValido);
+      document.body.setAttribute('data-tema', temaValido);
+      document.documentElement.setAttribute('data-tema', temaValido);
+    }
   }
 
   private generarOperacionTutor(): void {
