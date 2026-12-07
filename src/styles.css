@@ -34,3 +34,32 @@ body {
   background: var(--rosa-fuerte);
   border-radius: 10px;
 }
+
+
+body[data-tema='menta'] {
+  --fondo-app: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  --acento-tema: #10b981;
+  --borde-tema: #6ee7b7;
+  background: var(--fondo-app) !important;
+}
+
+body[data-tema='rosa'] {
+  --fondo-app: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+  --acento-tema: #ec4899;
+  --borde-tema: #f9a8d4;
+  background: var(--fondo-app) !important;
+}
+
+body[data-tema='cielo'] {
+  --fondo-app: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  --acento-tema: #3b82f6;
+  --borde-tema: #93c5fd;
+  background: var(--fondo-app) !important;
+}
+
+body[data-tema='lavanda'] {
+  --fondo-app: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  --acento-tema: #8b5cf6;
+  --borde-tema: #c4b5fd;
+  background: var(--fondo-app) !important;
+}
