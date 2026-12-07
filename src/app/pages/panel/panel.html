@@ -30,6 +30,7 @@
         <img
           [src]="obtenerUrlPublic(col.imagenUrl)"
           (error)="manejarErrorImagen($event, col.imagenUrl)"
+          decoding="async"
           [alt]="col.nombre" />
         <button
           type="button"
@@ -113,6 +114,8 @@
           <img
             [src]="obtenerUrlPublic(item.imagenUrl)"
             (error)="manejarErrorImagen($event, item.imagenUrl)"
+            loading="lazy"
+            decoding="async"
             [alt]="item.nombre" />
           <span class="estado-mini-closet">{{ estaArticuloColocado(item.id) ? '✓' : '+' }}</span>
         </div>
@@ -129,6 +132,8 @@
         <img
           [src]="obtenerUrlPublic(prox.item.imagenUrl)"
           (error)="manejarErrorImagen($event, prox.item.imagenUrl)"
+          loading="lazy"
+          decoding="async"
           alt="Próximo" />
         <div>
           <strong>
@@ -457,6 +462,8 @@
           <img
             [src]="obtenerUrlPublic(av.imagenUrl)"
             (error)="manejarErrorImagen($event, av.imagenUrl)"
+            loading="lazy"
+            decoding="async"
             [alt]="av.nombre" />
           <span>{{ av.nombre }}</span>
         </div>
@@ -506,6 +513,7 @@
             <img
               [src]="obtenerUrlPublic(col.imagenUrl)"
               (error)="manejarErrorImagen($event, col.imagenUrl)"
+              decoding="async"
               [alt]="col.nombre" />
             <button
               type="button"
@@ -531,6 +539,8 @@
               <img
                 [src]="obtenerUrlPublic(comp.imagenUrl)"
                 (error)="manejarErrorImagen($event, comp.imagenUrl)"
+                loading="lazy"
+                decoding="async"
                 [alt]="comp.nombre" />
               <span>{{ estaArticuloColocado(comp.id) ? 'Quitar' : 'Poner' }}</span>
             </button>
@@ -580,6 +590,8 @@
           <img
             [src]="obtenerUrlPublic(art.imagenUrl)"
             (error)="manejarErrorImagen($event, art.imagenUrl)"
+            loading="lazy"
+            decoding="async"
             [alt]="art.nombre" />
           <h4>{{ art.nombre }}</h4>
           <div style="display: flex; gap: 6px; justify-content: center; width: 100%;">
