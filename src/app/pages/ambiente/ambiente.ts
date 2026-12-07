@@ -947,11 +947,11 @@ export class Ambiente implements OnInit, OnDestroy {
 
     const actualizado = await this.firebaseService.registrarActividadCompletada(
       cantidad,
-      'Ambiente',
       {
         progresoEco: nuevoProgEco,
         manualidadesCompletadas: Array.from(this.manualidadesCompletadas)
-      }
+      } as any,
+      'Ambiente'
     );
 
     if (actualizado) {
