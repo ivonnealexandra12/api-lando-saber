@@ -4,6 +4,14 @@ import { doc, getDoc, setDoc, onSnapshot, Unsubscribe } from 'firebase/firestore
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../firebase';
 
+export interface ArticuloColocado {
+  id: string;
+  url: string;
+  nombre?: string;
+  x: number; // porcentaje 0-100
+  y: number; // porcentaje 0-100
+}
+
 export interface DatosUsuarioFirebase {
   uid?: string;
   email?: string;
@@ -21,7 +29,7 @@ export interface DatosUsuarioFirebase {
   avatarSeleccionado: string;
   accesorioEquipado: string;
   mascotaEquipada: string;
-  articulosColocados?: any[];
+  articulosColocados?: ArticuloColocado[];
   desbloqueados: string[];
   comprasIds?: string[];
   tiempoRestanteSegundos: number;
@@ -51,7 +59,6 @@ export interface DatosUsuarioFirebase {
   providedIn: 'root'
 })
 export class FirebaseService {
-  // Canales reactivos globales para actualizar ⭐ Pts y 🔥 Racha al instante en toda la app
   puntos$ = new BehaviorSubject<number>(Number(localStorage.getItem('apilando_puntos') || 0));
   racha$ = new BehaviorSubject<number>(0);
 
@@ -70,6 +77,14 @@ export class FirebaseService {
     return db;
   }
 
+  // Evita que una consulta lenta a Firestore congele el login o el panel
+  private conTimeout<T>(promesa: Promise<T>, ms: number = 4500): Promise<T> {
+    return Promise.race([
+      promesa,
+      new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout_firestore')), ms))
+    ]);
+  }
+
   private esperarUidAuth(): Promise<string | null> {
     return new Promise((resolve) => {
       try {
@@ -77,9 +92,22 @@ export class FirebaseService {
           resolve(auth.currentUser.uid);
           return;
         }
+        let resuelto = false;
+        const timer = setTimeout(() => {
+          if (!resuelto) {
+            resuelto = true;
+            try { unsubscribe(); } catch {}
+            resolve(this.obtenerUidLocal());
+          }
+        }, 2500);
+
         const unsubscribe = onAuthStateChanged(auth, (user) => {
-          unsubscribe();
-          resolve(user?.uid || this.obtenerUidLocal());
+          if (!resuelto) {
+            resuelto = true;
+            clearTimeout(timer);
+            unsubscribe();
+            resolve(user?.uid || this.obtenerUidLocal());
+          }
         });
       } catch {
         resolve(this.obtenerUidLocal());
@@ -121,30 +149,33 @@ export class FirebaseService {
     nombre: string,
     edad: number,
     email?: string,
-    privacidadAceptada: boolean = true
+    privacidadAceptada: boolean = true,
+    avatarInicial: string = 'avatar 1.png'
   ): Promise<DatosUsuarioFirebase> {
     const hoy = this.obtenerFechaHoyISO();
     const mailLimpio = (email || '').trim().toLowerCase();
+    const avatarLimpio = avatarInicial.replace(/^\//, '');
+
     const perfilInicial: DatosUsuarioFirebase = {
       uid,
       email: mailLimpio,
       correo: mailLimpio,
       nombre: nombre || 'Estudiante',
       edad: edad || 7,
-      puntos: 0,
-      racha: 0,
-      rachaDias: 0,
+      puntos: 50,
+      racha: 1,
+      rachaDias: 1,
       ultimaFechaConexion: hoy,
-      ultimaFechaActividad: '',
+      ultimaFechaActividad: hoy,
       ultimoAcceso: hoy,
-      protectoresRacha: 0,
+      protectoresRacha: 1,
       actividadesCompletadasCount: 0,
-      avatarSeleccionado: 'avatar 1.png',
+      avatarSeleccionado: avatarLimpio,
       accesorioEquipado: '',
       mascotaEquipada: '',
       articulosColocados: [],
-      desbloqueados: ['avatar 1.png'],
-      comprasIds: ['avatar 1.png'],
+      desbloqueados: [avatarLimpio],
+      comprasIds: [avatarLimpio],
       tiempoRestanteSegundos: 30 * 60,
       fechaTiempoRestante: hoy,
       minutosLimitePantalla: 30,
@@ -153,15 +184,23 @@ export class FirebaseService {
       fechaAceptacionPrivacidad: new Date().toISOString()
     };
 
-    this.puntos$.next(0);
-    this.racha$.next(0);
+    this.puntos$.next(50);
+    this.racha$.next(1);
     localStorage.setItem('usuario_apilando', JSON.stringify(perfilInicial));
-    localStorage.setItem('apilando_puntos', '0');
+    localStorage.setItem('apilando_puntos', '50');
 
-    await setDoc(doc(this.obtenerDb(), `usuarios/${uid}`), perfilInicial, { merge: true });
-    if (mailLimpio) {
-      await setDoc(doc(this.obtenerDb(), `usuarios/${mailLimpio}`), perfilInicial, { merge: true });
+    try {
+      await this.conTimeout(
+        setDoc(doc(this.obtenerDb(), `usuarios/${uid}`), perfilInicial, { merge: true }),
+        4000
+      );
+      if (mailLimpio) {
+        setDoc(doc(this.obtenerDb(), `usuarios/${mailLimpio}`), perfilInicial, { merge: true }).catch(() => {});
+      }
+    } catch (e) {
+      console.warn('Guardado local inmediato; sincronizando nube en segundo plano:', e);
     }
+
     return perfilInicial;
   }
 
@@ -171,18 +210,20 @@ export class FirebaseService {
 
     try {
       let data: any = null;
+
       if (uid) {
-        const snapUid = await getDoc(doc(this.obtenerDb(), `usuarios/${uid}`));
+        const snapUid = await this.conTimeout(getDoc(doc(this.obtenerDb(), `usuarios/${uid}`)), 4500);
         if (snapUid.exists()) data = snapUid.data();
       }
+
       if (!data && email) {
-        const snapEmail = await getDoc(doc(this.obtenerDb(), `usuarios/${email}`));
+        const snapEmail = await this.conTimeout(getDoc(doc(this.obtenerDb(), `usuarios/${email}`)), 4500);
         if (snapEmail.exists()) data = snapEmail.data();
       }
 
       if (data) {
         data.uid = uid || data.uid;
-        data.racha = Number(data.racha ?? data.rachaDias ?? 0);
+        data.racha = Number(data.racha ?? data.rachaDias ?? 1);
         data.rachaDias = data.racha;
         data.puntos = Number(data.puntos ?? 0);
 
@@ -191,9 +232,13 @@ export class FirebaseService {
             ...(Array.isArray(data.desbloqueados) ? data.desbloqueados : []),
             ...(Array.isArray(data.comprasIds) ? data.comprasIds : [])
           ])
-        );
+        ).map((item) => String(item).replace(/^\//, ''));
+
         data.desbloqueados = listaDesbloqueados;
         data.comprasIds = listaDesbloqueados;
+        if (!Array.isArray(data.articulosColocados)) {
+          data.articulosColocados = [];
+        }
 
         this.puntos$.next(data.puntos);
         this.racha$.next(data.racha);
@@ -202,16 +247,19 @@ export class FirebaseService {
         return data as DatosUsuarioFirebase;
       }
     } catch (error) {
-      console.error('Error leyendo Firebase:', error);
+      console.warn('Usando respaldo local por lentitud o fallo de red:', error);
     }
 
     const local = localStorage.getItem('usuario_apilando');
     if (local) {
-      const parsed = JSON.parse(local);
-      this.puntos$.next(Number(parsed.puntos ?? 0));
-      this.racha$.next(Number(parsed.racha ?? 0));
-      return parsed;
+      try {
+        const parsed = JSON.parse(local);
+        this.puntos$.next(Number(parsed.puntos ?? 0));
+        this.racha$.next(Number(parsed.racha ?? 0));
+        return parsed;
+      } catch {}
     }
+
     return null;
   }
 
@@ -226,6 +274,15 @@ export class FirebaseService {
         data.puntos = Number(data.puntos ?? 0);
         data.racha = Number(data.racha ?? data.rachaDias ?? 0);
         data.rachaDias = data.racha;
+        const listaDesbloqueados = Array.from(
+          new Set<string>([
+            ...(Array.isArray(data.desbloqueados) ? data.desbloqueados : []),
+            ...(Array.isArray(data.comprasIds) ? data.comprasIds : [])
+          ])
+        );
+        data.desbloqueados = listaDesbloqueados;
+        data.comprasIds = listaDesbloqueados;
+
         this.puntos$.next(data.puntos);
         this.racha$.next(data.racha);
         localStorage.setItem('usuario_apilando', JSON.stringify(data));
@@ -245,10 +302,18 @@ export class FirebaseService {
       cambios.racha = cambios.rachaDias;
     }
 
-    if (cambios.desbloqueados && !cambios.comprasIds) {
-      cambios.comprasIds = cambios.desbloqueados;
-    } else if (cambios.comprasIds && !cambios.desbloqueados) {
-      cambios.desbloqueados = cambios.comprasIds;
+    // Fusión acumulativa de compras/clóset para que nunca se borren los anteriores
+    if (cambios.desbloqueados || cambios.comprasIds) {
+      const acumulados = Array.from(
+        new Set<string>([
+          ...(Array.isArray(actual.desbloqueados) ? actual.desbloqueados : []),
+          ...(Array.isArray(actual.comprasIds) ? actual.comprasIds : []),
+          ...(Array.isArray(cambios.desbloqueados) ? cambios.desbloqueados : []),
+          ...(Array.isArray(cambios.comprasIds) ? cambios.comprasIds : [])
+        ])
+      );
+      cambios.desbloqueados = acumulados;
+      cambios.comprasIds = acumulados;
     }
 
     const actualizado = { ...actual, ...cambios };
@@ -259,6 +324,7 @@ export class FirebaseService {
       localStorage.setItem('apilando_puntos', String(pts));
       this.puntos$.next(pts);
     }
+
     if (cambios.racha !== undefined) {
       this.racha$.next(Number(cambios.racha));
     }
@@ -270,10 +336,17 @@ export class FirebaseService {
 
     try {
       if (uid) {
-        await setDoc(doc(this.obtenerDb(), `usuarios/${uid}`), { ...actualizado, uid }, { merge: true });
+        await this.conTimeout(
+          setDoc(doc(this.obtenerDb(), `usuarios/${uid}`), { ...actualizado, uid }, { merge: true }),
+          4500
+        );
       }
       if (email) {
-        await setDoc(doc(this.obtenerDb(), `usuarios/${email}`), { ...actualizado, uid: uid || actualizado.uid }, { merge: true });
+        setDoc(
+          doc(this.obtenerDb(), `usuarios/${email}`),
+          { ...actualizado, uid: uid || actualizado.uid },
+          { merge: true }
+        ).catch(() => {});
       }
     } catch (error) {
       console.error('Error guardando en Firebase:', error);
@@ -338,7 +411,7 @@ export class FirebaseService {
       nombre: 'Estudiante',
       edad: 7,
       puntos: Number(localStorage.getItem('apilando_puntos') || 0),
-      racha: 0,
+      racha: 1,
       ultimaFechaConexion: this.obtenerFechaHoyISO(),
       protectoresRacha: 0,
       actividadesCompletadasCount: 0,
@@ -351,16 +424,19 @@ export class FirebaseService {
     } as DatosUsuarioFirebase);
 
     const hoyISO = this.obtenerFechaHoyISO();
-    const basePuntos = extraCambios.puntos !== undefined ? extraCambios.puntos : (datos.puntos ?? 0);
-    const puntosNuevos = basePuntos + Math.max(0, puntosGanados);
+    const basePuntos =
+      extraCambios.puntos !== undefined
+        ? Number(extraCambios.puntos)
+        : Number(datos.puntos ?? localStorage.getItem('apilando_puntos') ?? 0);
+    const puntosNuevos = basePuntos + Math.max(0, Number(puntosGanados));
     const actividadesNuevas = (datos.actividadesCompletadasCount ?? 0) + 1;
+
     let rachaNueva = Number(datos.racha ?? datos.rachaDias ?? 0);
     let protectoresNuevos = Number(datos.protectoresRacha ?? 0);
 
     if (datos.ultimaFechaActividad !== hoyISO) {
       rachaNueva += 1;
     }
-
     if (actividadesNuevas % 5 === 0) {
       protectoresNuevos += 1;
     }
@@ -375,25 +451,32 @@ export class FirebaseService {
           !t.completada &&
           (t.materia || '').toLowerCase().includes(materiaCompletada.toLowerCase())
       );
+
       if (tareaPendiente) {
         tareaPendiente.completada = true;
         if (!tareasComplIds.includes(tareaPendiente.id)) {
           tareasComplIds.push(tareaPendiente.id);
+          bonoTarea = 10;
         }
-        bonoTarea = 10;
       }
     }
 
+    const totalFinal = puntosNuevos + bonoTarea;
+    this.puntos$.next(totalFinal);
+    localStorage.setItem('apilando_puntos', String(totalFinal));
+
     const cambios: Partial<DatosUsuarioFirebase> = {
       ...extraCambios,
-      puntos: puntosNuevos + bonoTarea,
+      puntos: totalFinal,
       racha: rachaNueva,
       rachaDias: rachaNueva,
       ultimaFechaActividad: hoyISO,
       ultimaFechaConexion: hoyISO,
       actividadesCompletadasCount: actividadesNuevas,
       protectoresRacha: protectoresNuevos,
-      ...(tareasLista.length > 0 ? { tareasDiaLista: tareasLista, tareasCompletadasIds: tareasComplIds } : {})
+      ...(tareasLista.length > 0
+        ? { tareasDiaLista: tareasLista, tareasCompletadasIds: tareasComplIds }
+        : {})
     };
 
     await this.actualizarDatosUsuario(cambios);
