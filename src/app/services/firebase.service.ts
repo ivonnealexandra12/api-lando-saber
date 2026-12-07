@@ -380,7 +380,14 @@ export class FirebaseService {
     let actual: Partial<DatosUsuarioFirebase> = localRaw ? JSON.parse(localRaw) : {};
 
     const uid = actual.uid || (await this.esperarUidAuth()) || undefined;
-    const email = (cambios.email || cambios.correo || actual.email || actual.correo || this.obtenerEmailLocal() || '')
+    const email = (
+      cambios.email ||
+      cambios.correo ||
+      actual.email ||
+      actual.correo ||
+      this.obtenerEmailLocal() ||
+      ''
+    )
       .trim()
       .toLowerCase();
 
