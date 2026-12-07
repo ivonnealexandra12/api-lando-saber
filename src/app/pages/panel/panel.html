@@ -1,7 +1,7 @@
 <div class="contenedor-panel" [ngClass]="'tema-' + temaPastel">
   <!-- ==================== COLUMNA IZQUIERDA: MI PERSONAJE, RACHA, PROTECTOR Y CLOSET ==================== -->
   <aside class="columna-perfil">
-    <div class="etiqueta-superior-personaje">🌟 Mi Personaje</div>
+    <div class="etiqueta-superior-personaje">✨ Mi Personaje</div>
 
     <!-- ESCENARIO DE AVATAR INTERACTIVO -->
     <div
@@ -50,7 +50,7 @@
     <div class="grid-datos-alumno">
       <div class="chip-dato chip-amarillo">👤 {{ nombreUsuario }}</div>
       <select class="select-edad-alumno" [(ngModel)]="edadNino" (change)="cambiarEdad()">
-        <option *ngFor="let ed of edadesDisponibles" [value]="ed">🎂 {{ ed }} años</option>
+        <option *ngFor="let ed of edadesDisponibles" [value]="ed">{{ ed }} años</option>
       </select>
       <div class="chip-dato chip-dorado">⭐ {{ puntos }} Pts</div>
       <div class="chip-dato chip-naranja">🔥 {{ diasRacha }} día(s)</div>
@@ -69,13 +69,13 @@
           *ngIf="actividadesParaProtector >= 5"
           class="btn-reclamar-escudo"
           (click)="reclamarProtectorPorActividades()">
-          🎁 ¡Canjear Gratis! (5/5 Act.)
+          ¡Canjear Gratis! (5/5 Act.)
         </button>
         <button
           type="button"
           class="btn-comprar-escudo"
           (click)="comprarProtectorRacha()">
-          ✔️ Comprar (1000 Pts)
+          ✓ Comprar (1000 Pts)
         </button>
       </div>
       <small class="texto-progreso-escudo">
@@ -92,7 +92,7 @@
     <div class="caja-closet-panel">
       <div class="cabecera-closet">
         <span>🎒 <strong>Mis Compras ({{ articulosDesbloqueados.length }})</strong></span>
-        <button type="button" class="btn-tiendita-naranja" (click)="modalTienditaAbierto = true">
+        <button type="button" class="btn-tiendita-naranja" (click)="abrirTiendita()">
           🛍️ Tiendita
         </button>
       </div>
@@ -125,7 +125,7 @@
       <div
         *ngIf="proximoArticuloDesbloqueable as prox"
         class="tarjeta-proximo-desbloqueo"
-        (click)="modalTienditaAbierto = true">
+        (click)="abrirTiendita()">
         <img
           [src]="obtenerUrlPublic(prox.item.imagenUrl)"
           (error)="manejarErrorImagen($event, prox.item.imagenUrl)"
@@ -154,7 +154,7 @@
         type="button"
         class="btn-lateral btn-lat-config"
         (click)="modalConfigAbierto = true">
-        <span class="icono-btn-lat">🎨</span>
+        <span class="icono-btn-lat">⚙️</span>
         <span>Configuración</span>
       </button>
 
@@ -190,12 +190,14 @@
           <h1>Api-Lando Saber</h1>
           <p>Aprende jugando, gana estrellas y colecciona amigos</p>
           <div class="fila-chips-banner">
-            <span class="chip-tiempo-hoy">⏳ Tiempo restante hoy: <strong>{{ tiempoFormateado }}</strong></span>
+            <span class="chip-tiempo-hoy">
+              ⏳ Tiempo restante hoy: <strong>{{ tiempoFormateado }}</strong>
+            </span>
             <button type="button" class="btn-musica-banner" (click)="alternarSonido()">
-              {{ sonidoActivo ? '⏸️ Pausar Música' : '▶️ Escuchar Música' }}
+              {{ sonidoActivo ? '⏸️ Pausar Música' : '🎵 Escuchar Música' }}
             </button>
             <button type="button" class="btn-privacidad-banner" (click)="modalPrivacidadAbierto = true">
-              🛡️ Privacidad Infantil
+              ✔ Privacidad Infantil
             </button>
             <span class="chip-tiempo-hoy" *ngIf="actividadesPremiumDesbloqueadas">
               👑 Modo Premium Activo
@@ -216,7 +218,7 @@
 
       <div class="grid-cinco-materias">
         <article class="tarjeta-materia" (click)="navegarA('/cuentos')">
-          <div class="icono-materia bg-morado">📖</div>
+          <div class="icono-materia bg-morado">📚</div>
           <div>
             <h3>Lectura</h3>
             <p>Lecturas, fábulas, poemas y leyendas adaptadas a nivel de {{ edadNino }} años.</p>
@@ -232,7 +234,7 @@
         </article>
 
         <article class="tarjeta-materia" (click)="navegarA('/ambiente')">
-          <div class="icono-materia bg-verde">🌿</div>
+          <div class="icono-materia bg-verde">🌱</div>
           <div>
             <h3>Medio Ambiente</h3>
             <p>Manualidades ecológicas y catálogo de juegos interactivos del planeta.</p>
@@ -240,7 +242,7 @@
         </article>
 
         <article class="tarjeta-materia" (click)="navegarA('/escritura')">
-          <div class="icono-materia bg-naranja">✏️</div>
+          <div class="icono-materia bg-naranja">✍️</div>
           <div>
             <h3>Ortografía y Escritura</h3>
             <p>15 juegos de ortografía, acentos, uso de B/V, mayúsculas y oraciones.</p>
@@ -248,7 +250,7 @@
         </article>
 
         <article class="tarjeta-materia" (click)="navegarA('/tutor-ia')">
-          <div class="icono-materia bg-indigo">🏅</div>
+          <div class="icono-materia bg-indigo">🎓</div>
           <div>
             <h3>Evaluaciones</h3>
             <p>Exámenes temáticos interactivos que actualizan tu ruta y detectan avances.</p>
@@ -356,8 +358,9 @@
       <div class="cabecera-tablon">
         <div>
           <h2>📋 Tablón de Tareas y Desafíos ({{ tareasCompletadasCount }}/{{ tareas.length }})</h2>
-          <p>Cada misión completada otorga <strong>+10 Pts</strong> y renueva nuevos retos automáticamente.</p>
+          <p>Cada misión completada otorga <strong>+10 Pts</strong> y al terminar 5 se renuevan nuevos retos automáticamente.</p>
         </div>
+
         <div class="controles-tablon">
           <button
             type="button"
@@ -409,7 +412,7 @@
           <span class="icono-tarea">{{ t.icono }}</span>
           <div class="info-tarea">
             <strong>{{ t.titulo }}</strong>
-            <small>{{ t.materia }} · {{ t.fechaProgramada }} · {{ t.horaProgramada }}</small>
+            <small>{{ t.materia }} • {{ t.fechaProgramada }} • {{ t.horaProgramada }}</small>
           </div>
           <span class="badge-importancia" [ngClass]="'imp-' + t.importancia.toLowerCase()">
             {{ t.importancia }}
@@ -478,7 +481,7 @@
 
       <div class="vestidor-tienda-box">
         <span class="badge-instruccion-vestidor">
-          ✨ Arrastra o pulsa "Probar" en cualquier accesorio para acomodarlo sobre tu personaje (se guarda automáticamente al comprarlo)
+          Arrastra o pulsa "Probar" en cualquier accesorio para acomodarlo sobre tu personaje (se guarda automáticamente al comprarlo)
         </span>
 
         <div
@@ -617,7 +620,7 @@
           <h4>{{ ins.nombre }}</h4>
           <p>{{ ins.descripcion }}</p>
           <span class="meta-dias">
-            {{ estaInsigniaDesbloqueada(ins) ? '✅ Desbloqueada' : ins.diasRequeridos + ' días' }}
+            {{ estaInsigniaDesbloqueada(ins) ? '✔ Desbloqueada' : ins.diasRequeridos + ' días' }}
           </span>
         </div>
       </div>
@@ -628,9 +631,10 @@
   <div *ngIf="modalConfigAbierto" class="overlay-modal" (click)="modalConfigAbierto = false">
     <div class="ventana-modal modal-config-compacto" (click)="$event.stopPropagation()">
       <div class="top-modal">
-        <h2>🎨 Configuración de Colores y Música</h2>
+        <h2>⚙️ Configuración de Colores y Música</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalConfigAbierto = false">×</button>
       </div>
+
       <p class="subtitulo-modal-config">Elige el tema pastel de tu pantalla:</p>
       <div class="grid-temas-pastel">
         <button
@@ -641,6 +645,7 @@
           <span class="circulo-muestra muestra-rosa"></span>
           <span>Rosa Pastel</span>
         </button>
+
         <button
           type="button"
           class="btn-tema-card btn-tema-cielo"
@@ -649,6 +654,7 @@
           <span class="circulo-muestra muestra-cielo"></span>
           <span>Azul Cielo</span>
         </button>
+
         <button
           type="button"
           class="btn-tema-card btn-tema-menta"
@@ -657,6 +663,7 @@
           <span class="circulo-muestra muestra-menta"></span>
           <span>Verde Menta</span>
         </button>
+
         <button
           type="button"
           class="btn-tema-card btn-tema-lavanda"
@@ -683,12 +690,12 @@
   <div *ngIf="modalPrivacidadAbierto" class="overlay-modal" (click)="modalPrivacidadAbierto = false">
     <div class="ventana-modal modal-privacidad-compacto" (click)="$event.stopPropagation()">
       <div class="top-modal">
-        <h2>🛡️ Protección de Datos Infantiles</h2>
+        <h2>🔒 Protección de Datos Infantiles</h2>
         <button type="button" class="btn-cerrar-x" (click)="modalPrivacidadAbierto = false">×</button>
       </div>
 
       <div class="banner-escudo-privacidad">
-        <span class="icono-escudo-grande">🔒</span>
+        <span class="icono-escudo-grande">🛡️</span>
         <div>
           <strong>Entorno Educativo Seguro (6 a 12 años)</strong>
           <p>Diseñado bajo principios de minimización de datos y supervisión parental.</p>
@@ -753,7 +760,7 @@
         <h3 class="subtitulo-padres">📊 Progreso Académico de {{ nombreUsuario }}</h3>
         <div class="resumen-padres-materias">
           <div class="tarjeta-stat-padre">
-            <span>📖 Lectura</span>
+            <span>📚 Lectura</span>
             <strong>{{ porcentajesAlumno.lectura }}%</strong>
           </div>
           <div class="tarjeta-stat-padre">
@@ -761,11 +768,11 @@
             <strong>{{ porcentajesAlumno.matematicas }}%</strong>
           </div>
           <div class="tarjeta-stat-padre">
-            <span>🌿 Medio Ambiente</span>
+            <span>🌱 Medio Ambiente</span>
             <strong>{{ porcentajesAlumno.ambiente }}%</strong>
           </div>
           <div class="tarjeta-stat-padre">
-            <span>✏️ Ortografía</span>
+            <span>✍️ Ortografía</span>
             <strong>{{ porcentajesAlumno.ortografia }}%</strong>
           </div>
         </div>
@@ -780,8 +787,10 @@
         <div class="caja-ajustes-padres">
           <label class="label-campo">⏳ Límite diario de pantalla (minutos):</label>
           <input type="number" [(ngModel)]="minutosLimitePantalla" min="5" max="180" class="input-texto-modal" />
+
           <label class="label-campo">🎯 Meta familiar de la semana:</label>
           <input type="text" [(ngModel)]="metaFamiliarSemana" class="input-texto-modal" />
+
           <p *ngIf="mensajeGuardadoPadres" class="alerta-tienda">{{ mensajeGuardadoPadres }}</p>
           <button type="button" class="btn-verde-completo" (click)="guardarAjustesPadres()">
             Guardar Configuración en Firebase
@@ -790,7 +799,7 @@
 
         <div class="caja-privacidad-en-padres">
           <div>
-            <strong>🛡️ Privacidad y Seguridad Infantil</strong>
+            <strong>🔒 Privacidad y Seguridad Infantil</strong>
             <p>Sin anuncios ni datos sensibles. Revisa el aviso completo o cierra sesión.</p>
           </div>
           <div class="botones-priv-padres">
