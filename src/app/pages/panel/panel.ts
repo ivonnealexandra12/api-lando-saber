@@ -25,6 +25,7 @@ export interface ArticuloColocado {
   xPercent: number;
   yPercent: number;
   tamanoPx: number;
+  esPrueba?: boolean;
 }
 
 export interface TareaPanel {
@@ -438,6 +439,7 @@ export class Panel implements OnInit, OnDestroy {
   private async guardarTodoEnFirebase(fechaTiempo?: string): Promise<void> {
     const hoy = fechaTiempo || this.firebaseService.obtenerFechaHoyISO();
     const idsComprados = this.catalogoTienda.filter((i) => i.comprado).map((i) => i.id);
+    const definitivosColocados = this.articulosColocados.filter((c) => !c.esPrueba);
     const tareasCustom = this.tareas.filter((t) => t.esPersonalizada);
     const tareasComplIds = this.tareas.filter((t) => t.completada).map((t) => t.id);
 
@@ -455,7 +457,7 @@ export class Panel implements OnInit, OnDestroy {
       tiempoRestanteSegundos: this.segundosRestantes,
       fechaTiempoRestante: hoy,
       temaPastel: this.temaPastel,
-      articulosColocados: this.articulosColocados,
+      articulosColocados: definitivosColocados,
       tareasPersonalizadas: tareasCustom,
       tareasCompletadasIds: tareasComplIds,
       tareasDiaFecha: hoy,
@@ -676,7 +678,38 @@ export class Panel implements OnInit, OnDestroy {
     this.lanzarConfeti();
   }
 
-  // ==================== TIENDITA VIRTUAL Y CLOSET ====================
+  // ==================== TIENDITA VIRTUAL, PROBADOR Y CLOSET ====================
+  abrirTiendita(): void {
+    this.modalTienditaAbierto = true;
+  }
+
+  cerrarTiendita(): void {
+    this.modalTienditaAbierto = false;
+    // Al cerrar la tiendita, quitamos los artículos que solo estaban en modo prueba sin comprar
+    this.articulosColocados = this.articulosColocados.filter((c) => !c.esPrueba);
+  }
+
+  probarArticuloEnVestidor(art: ArticuloTienda): void {
+    this.reproducirSonido();
+    const existenteIdx = this.articulosColocados.findIndex((c) => c.id === art.id);
+    if (existenteIdx >= 0) {
+      this.articulosColocados.splice(existenteIdx, 1);
+      return;
+    }
+
+    // Reemplaza cualquier otra vista previa temporal antes de colocar la nueva
+    this.articulosColocados = this.articulosColocados.filter((c) => !c.esPrueba);
+    this.articulosColocados.push({
+      id: art.id,
+      nombre: art.nombre,
+      imagenUrl: art.imagenUrl,
+      xPercent: art.tipo === 'mascota' ? 76 : 50,
+      yPercent: art.tipo === 'mascota' ? 76 : 22,
+      tamanoPx: art.tipo === 'mascota' ? 76 : 72,
+      esPrueba: !art.comprado
+    });
+  }
+
   get articulosDesbloqueados(): ArticuloTienda[] {
     return this.catalogoTienda.filter((item) => item.comprado);
   }
@@ -727,14 +760,18 @@ export class Panel implements OnInit, OnDestroy {
 
   async colocarArticuloEnCentro(art: ArticuloTienda): Promise<void> {
     const yaExiste = this.articulosColocados.find((c) => c.id === art.id);
-    if (!yaExiste) {
+    if (yaExiste) {
+      yaExiste.esPrueba = false;
+      await this.guardarTodoEnFirebase();
+    } else {
       this.articulosColocados.push({
         id: art.id,
         nombre: art.nombre,
         imagenUrl: art.imagenUrl,
         xPercent: art.tipo === 'mascota' ? 76 : 50,
         yPercent: art.tipo === 'mascota' ? 76 : 22,
-        tamanoPx: art.tipo === 'mascota' ? 76 : 72
+        tamanoPx: art.tipo === 'mascota' ? 76 : 72,
+        esPrueba: false
       });
       await this.guardarTodoEnFirebase();
     }
@@ -782,13 +819,15 @@ export class Panel implements OnInit, OnDestroy {
       existente.xPercent = Math.round(xPercent);
       existente.yPercent = Math.round(yPercent);
     } else {
+      const itemTienda = this.catalogoTienda.find((i) => i.id === this.articuloSiendoArrastrado!.id);
       this.articulosColocados.push({
         id: this.articuloSiendoArrastrado.id,
         nombre: this.articuloSiendoArrastrado.nombre,
         imagenUrl: this.articuloSiendoArrastrado.imagenUrl,
         xPercent: Math.round(xPercent),
         yPercent: Math.round(yPercent),
-        tamanoPx: 74
+        tamanoPx: 74,
+        esPrueba: itemTienda ? !itemTienda.comprado : false
       });
     }
 
@@ -908,7 +947,6 @@ export class Panel implements OnInit, OnDestroy {
     this.actualizarProgresoRealPadres();
     await this.guardarTodoEnFirebase();
 
-    // Si todas las tareas del tablero quedaron completadas, genera nuevas automáticamente
     if (this.tareas.length > 0 && this.tareas.every((t) => t.completada)) {
       setTimeout(async () => {
         await this.verificarYRenovarSiTodasCompletadas();
