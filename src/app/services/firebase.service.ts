@@ -125,7 +125,7 @@ export class FirebaseService {
             } catch {}
             resolve(this.obtenerUidLocal());
           }
-        }, 2500);
+        }, 2000);
 
         const unsubscribe = onAuthStateChanged(auth, (user) => {
           if (!resuelto) {
@@ -384,7 +384,6 @@ export class FirebaseService {
       .trim()
       .toLowerCase();
 
-    // Si aún no tenemos nombre/perfil completo en memoria, lo leemos de Firestore para nunca sobrescribir con datos vacíos
     if ((!actual.nombre || !actual.uid) && (uid || email)) {
       try {
         const refPath = uid ? `usuarios/${uid}` : `usuarios/${email}`;
@@ -403,7 +402,6 @@ export class FirebaseService {
       copiaCambios.racha = copiaCambios.rachaDias;
     }
 
-    // Fusión acumulativa de arrays para no perder avances ni compras
     if (copiaCambios.desbloqueados || copiaCambios.comprasIds) {
       const acumulados = this.fusionarArraysUnicos<string>(
         this.fusionarArraysUnicos(actual.desbloqueados, actual.comprasIds),
@@ -582,4 +580,90 @@ export class FirebaseService {
     const basePuntos =
       extraCambios.puntos !== undefined
         ? Number(extraCambios.puntos)
-        : Number(datos.puntos ?? localStorage.getItem('apila
+        : Number(datos.puntos ?? localStorage.getItem('apilando_puntos') ?? 0);
+
+    const puntosNuevos = basePuntos + Math.max(0, Number(puntosGanados));
+    const actividadesNuevas = (datos.actividadesCompletadasCount ?? 0) + 1;
+    let rachaNueva = Number(datos.racha ?? datos.rachaDias ?? 0);
+    let protectoresNuevos = Number(datos.protectoresRacha ?? 0);
+
+    if (datos.ultimaFechaActividad !== hoyISO) {
+      rachaNueva += 1;
+    }
+
+    if (actividadesNuevas % 5 === 0) {
+      protectoresNuevos += 1;
+    }
+
+    const tareasLista = Array.isArray(datos.tareasDiaLista) ? [...datos.tareasDiaLista] : [];
+    const tareasComplIds = Array.isArray(datos.tareasCompletadasIds)
+      ? [...datos.tareasCompletadasIds]
+      : [];
+    let bonoTarea = 0;
+
+    if (materiaCompletada && tareasLista.length > 0) {
+      const tareaPendiente = tareasLista.find(
+        (t: any) =>
+          !t.completada &&
+          (t.materia || '').toLowerCase().includes(materiaCompletada.toLowerCase())
+      );
+      if (tareaPendiente) {
+        tareaPendiente.completada = true;
+        if (!tareasComplIds.includes(tareaPendiente.id)) {
+          tareasComplIds.push(tareaPendiente.id);
+          bonoTarea = 10;
+        }
+      }
+    }
+
+    const totalFinal = puntosNuevos + bonoTarea;
+    this.puntos$.next(totalFinal);
+    localStorage.setItem('apilando_puntos', String(totalFinal));
+
+    const cambios: Partial<DatosUsuarioFirebase> = {
+      ...extraCambios,
+      puntos: totalFinal,
+      racha: rachaNueva,
+      rachaDias: rachaNueva,
+      ultimaFechaActividad: hoyISO,
+      ultimaFechaConexion: hoyISO,
+      actividadesCompletadasCount: actividadesNuevas,
+      protectoresRacha: protectoresNuevos,
+      ...(tareasLista.length > 0
+        ? { tareasDiaLista: tareasLista, tareasCompletadasIds: tareasComplIds }
+        : {})
+    };
+
+    await this.actualizarDatosUsuario(cambios);
+    return { ...datos, ...cambios };
+  }
+
+  async cerrarSesion(): Promise<void> {
+    try {
+      await signOut(auth);
+    } catch {}
+    this.puntos$.next(0);
+    this.racha$.next(0);
+    localStorage.removeItem('usuario_apilando');
+    localStorage.removeItem('perfil_usuario');
+    localStorage.removeItem('apilando_puntos');
+    localStorage.removeItem('apilando_racha');
+  }
+
+  obtenerFechaHoyISO(): string {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  obtenerFechaAyerISO(): string {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+}
