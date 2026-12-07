@@ -113,7 +113,7 @@ export class Registro {
         avatarSeleccionado: this.avatarSeleccionado.url,
         racha: 1,
         rachaDias: 1,
-        ultimoAcceso: perfilCompleto.ultimoAcceso,
+        ultimoAcceso: perfilCompleto.ultimoAcceso || this.firebaseService.obtenerFechaHoyISO(),
         puntos: 0,
         comprasIds: [this.avatarSeleccionado.url],
         desbloqueados: [this.avatarSeleccionado.url],
