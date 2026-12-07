@@ -513,4 +513,12 @@ export class FirebaseService {
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
   }
+  async sumarPuntos(cantidad: number): Promise<number> {
+    const actual = Number(this.puntosSubject.value || localStorage.getItem('apilando_puntos') || 0);
+    const nuevoTotal = Math.max(0, actual + Number(cantidad || 0));
+    this.puntosSubject.next(nuevoTotal);
+    localStorage.setItem('apilando_puntos', String(nuevoTotal));
+    await this.actualizarDatosUsuario({ puntos: nuevoTotal });
+    return nuevoTotal;
+  }
 }
