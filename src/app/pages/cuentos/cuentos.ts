@@ -1,7 +1,8 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { FirebaseService } from '../../services/firebase.service';
 
 export type CategoriaLectura = 'Cuentos' | 'Fábulas' | 'Poemas' | 'Leyendas';
@@ -37,6 +38,8 @@ export interface LecturaItem {
 export class Cuentos implements OnInit, OnDestroy {
   private router = inject(Router);
   private firebaseService = inject(FirebaseService);
+  private cdr = inject(ChangeDetectorRef);
+  private subs: Subscription[] = [];
 
   puntos: number = 0;
   diasRacha: number = 0;
@@ -47,7 +50,6 @@ export class Cuentos implements OnInit, OnDestroy {
   categoriaActiva: 'Todas' | CategoriaLectura = 'Todas';
   lecturaActiva: LecturaItem | null = null;
   parrafosActivos: string[] = [];
-
   tamanoFuentePx: number = 18;
   leyendoEnVozAlta: boolean = false;
   mensajeBloqueoLeyendas: string = '';
@@ -57,7 +59,7 @@ export class Cuentos implements OnInit, OnDestroy {
   aciertosQuiz: number = 0;
 
   catalogoLecturas: LecturaItem[] = [
-    // ==================== 10 CUENTOS ====================
+    // ==================== 10 CUENTOS (7 PREGUNTAS C/U) ====================
     {
       id: 'c1',
       titulo: 'Los Tres Cerditos',
@@ -73,7 +75,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué material utilizó el hermano mediano?', opciones: ['Tablas de madera', 'Hojas secas', 'Barro'], correcta: 0 },
         { pregunta: '¿Cuál de las tres casas resistió los soplidos del lobo?', opciones: ['La de paja', 'La de madera', 'La de ladrillos'], correcta: 2 },
         { pregunta: '¿Por qué el cerdito menor terminó su casa tan rápido?', opciones: ['Porque quería irse a jugar pronto', 'Porque tenía muchas herramientas', 'Porque le ayudó el lobo'], correcta: 0 },
-        { pregunta: '¿Qué enseñanza principal deja esta historia?', opciones: ['Que el esfuerzo y la paciencia valen la pena', 'Que es mejor no construir casas', 'Que el lobo era amistoso'], correcta: 0 }
+        { pregunta: '¿Qué enseñanza principal deja esta historia?', opciones: ['Que el esfuerzo y la paciencia valen la pena', 'Que es mejor no construir casas', 'Que el lobo era amistoso'], correcta: 0 },
+        { pregunta: '¿Dónde decidieron construir sus casas los tres hermanos?', opciones: ['En el claro de un bosque frondoso', 'En una playa', 'En una cueva'], correcta: 0 },
+        { pregunta: '¿Qué hizo el lobo al no poder derribar la casa de ladrillos?', opciones: ['Terminó huyendo lejos del bosque', 'Se quedó a dormir afuera', 'Construyó su propia casa'], correcta: 0 }
       ]
     },
     {
@@ -91,7 +95,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Dónde se perdieron los dos hermanos?', opciones: ['En una ciudad', 'Entre los árboles altos del bosque', 'En una playa'], correcta: 1 },
         { pregunta: '¿De qué estaba hecha la casita que encontraron?', opciones: ['De hielo', 'De pan de jengibre y caramelos', 'De barro'], correcta: 1 },
         { pregunta: '¿Quién vivía dentro de la casita de dulces?', opciones: ['Una bruja malvada', 'Un hada buena', 'Tres osos'], correcta: 0 },
-        { pregunta: '¿Cómo lograron escapar y volver con su padre?', opciones: ['Manteniendo la calma y trabajando en equipo', 'Esperando a que lloviera', 'Durmiendo todo el día'], correcta: 0 }
+        { pregunta: '¿Cómo lograron escapar y volver con su padre?', opciones: ['Manteniendo la calma y trabajando en equipo', 'Esperando a que lloviera', 'Durmiendo todo el día'], correcta: 0 },
+        { pregunta: '¿Quién logró liberar a Hansel?', opciones: ['Su hermana Gretel', 'Un leñador', 'Un pájaro azul'], correcta: 0 },
+        { pregunta: '¿A quién abrazaron al encontrar el sendero de vuelta?', opciones: ['A su padre', 'Al rey del bosque', 'A un pastor'], correcta: 0 }
       ]
     },
     {
@@ -109,7 +115,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿En qué transformó el hada madrina una calabaza?', opciones: ['En un vestido', 'En un carruaje', 'En un castillo'], correcta: 1 },
         { pregunta: '¿De qué material eran las zapatillas que recibió?', opciones: ['De cristal', 'De oro', 'De plata'], correcta: 0 },
         { pregunta: '¿A qué hora terminaba el encantamiento del hada?', opciones: ['A las doce de la noche', 'Al amanecer', 'A las seis de la tarde'], correcta: 0 },
-        { pregunta: '¿Qué objeto dejó en la escalinata al salir del palacio?', opciones: ['Un guante de seda', 'Una zapatilla de cristal', 'Un abanico'], correcta: 1 }
+        { pregunta: '¿Qué objeto dejó en la escalinata al salir del palacio?', opciones: ['Un guante de seda', 'Una zapatilla de cristal', 'Un abanico'], correcta: 1 },
+        { pregunta: '¿Quién recorrió el reino buscando a la dueña de la zapatilla?', opciones: ['El príncipe', 'El guardia real', 'El cochero'], correcta: 0 },
+        { pregunta: '¿Qué cualidad brilla más que cualquier apariencia según la moraleja?', opciones: ['La bondad genuina y la esperanza', 'La ropa elegante', 'Las joyas'], correcta: 0 }
       ]
     },
     {
@@ -127,7 +135,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué llevaba Caperucita dentro de su cesta?', opciones: ['Libros de historia', 'Pan y miel para su abuela', 'Juguetes de madera'], correcta: 1 },
         { pregunta: '¿Qué consejo le dio su mamá antes de salir?', opciones: ['Que corriera muy rápido', 'Que no se desviara del sendero', 'Que cortara muchas flores'], correcta: 1 },
         { pregunta: '¿Cómo distrajo el lobo a Caperucita en el bosque?', opciones: ['Hablándole de flores silvestres', 'Cantando una canción', 'Pidiéndole ayuda con una piedra'], correcta: 0 },
-        { pregunta: '¿Quién acudió a ayudar a Caperucita y a su abuela?', opciones: ['Un leñador atento', 'Un marinero', 'Un panadero'], correcta: 0 }
+        { pregunta: '¿Quién acudió a ayudar a Caperucita y a su abuela?', opciones: ['Un leñador atento', 'Un marinero', 'Un panadero'], correcta: 0 },
+        { pregunta: '¿De qué árboles estaba rodeada la aldea de Caperucita?', opciones: ['De pinos', 'De palmeras', 'De cactus'], correcta: 0 },
+        { pregunta: '¿Qué hicieron Caperucita y su abuela al quedar a salvo?', opciones: ['Celebraron juntas compartiendo la merienda', 'Se mudaron a la ciudad', 'Salieron a buscar al lobo'], correcta: 0 }
       ]
     },
     {
@@ -145,7 +155,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Por qué decidió irse de la granja?', opciones: ['Porque quería conocer el mar', 'Porque se burlaban de él por ser diferente', 'Porque no había comida'], correcta: 1 },
         { pregunta: '¿En qué estación del año descubrió su verdadera apariencia?', opciones: ['En invierno', 'En primavera', 'En otoño'], correcta: 1 },
         { pregunta: '¿En qué ave se transformó al crecer?', opciones: ['En un águila', 'En un cisne blanco', 'En un flamenco'], correcta: 1 },
-        { pregunta: '¿Dónde vio su reflejo al final del cuento?', opciones: ['En un espejo', 'En el agua tranquila del estanque', 'En una ventana'], correcta: 1 }
+        { pregunta: '¿Dónde vio su reflejo al final del cuento?', opciones: ['En un espejo', 'En el agua tranquila del estanque', 'En una ventana'], correcta: 1 },
+        { pregunta: '¿De qué color eran los primeros patitos que nacieron?', opciones: ['Amarillos', 'Negros', 'Verdes'], correcta: 0 },
+        { pregunta: '¿Cómo lo recibieron los demás cisnes al final?', opciones: ['Con alegría', 'Con indiferencia', 'Con enojo'], correcta: 0 }
       ]
     },
     {
@@ -163,12 +175,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Quién acompañaba a Don Quijote como su fiel escudero?', opciones: ['Sancho Panza', 'Gulliver', 'Guillermo Tell'], correcta: 0 },
         { pregunta: '¿Con qué confundió Don Quijote los molinos de viento?', opciones: ['Con dragones', 'Con gigantes de largos brazos', 'Con barcos'], correcta: 1 },
         { pregunta: '¿Qué le gustaba leer mucho a Don Quijote?', opciones: ['Libros de caballería', 'Recetas de cocina', 'Mapas del mar'], correcta: 0 },
-        { pregunta: '¿Qué valores defendía siempre Don Quijote?', opciones: ['La justicia y la amistad', 'El egoísmo', 'La pereza'], correcta: 0 }
+        { pregunta: '¿Qué valores defendía siempre Don Quijote?', opciones: ['La justicia y la amistad', 'El egoísmo', 'La pereza'], correcta: 0 },
+        { pregunta: '¿En qué región vivía este hidalgo soñador?', opciones: ['En La Mancha', 'En los Alpes', 'En Londres'], correcta: 0 },
+        { pregunta: '¿Para qué decidió salir a recorrer el mundo?', opciones: ['Para ayudar a los más necesitados', 'Para buscar oro', 'Para comprar molinos'], correcta: 0 }
       ]
     },
     {
       id: 'c7',
-      titulo: 'El Flautista de Hamelín',
+      titulo: 'El Flautista de Hamelin',
       categoria: 'Cuentos',
       imagenUrl: 'el flautista de hamelin.png',
       resumen: 'Un músico misterioso libra a una ciudad de una plaga y enseña la importancia de cumplir las promesas.',
@@ -181,7 +195,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué instrumento tocaba el joven visitante?', opciones: ['Un violín', 'Una flauta', 'Un tambor'], correcta: 1 },
         { pregunta: '¿Qué hicieron los gobernantes después de que el flautista ayudó a la ciudad?', opciones: ['Se negaron a pagarle la recompensa acordada', 'Le regalaron un castillo', 'Hicieron una fiesta'], correcta: 0 },
         { pregunta: '¿Qué lección aprendieron los habitantes de Hamelín?', opciones: ['Que las promesas siempre deben cumplirse', 'Que los ratones son mascotas', 'Que no hay que escuchar música'], correcta: 0 },
-        { pregunta: '¿Cómo vestía el flautista al llegar a la ciudad?', opciones: ['Con ropa de colores', 'Con armadura de hierro', 'Todo de negro'], correcta: 0 }
+        { pregunta: '¿Cómo vestía el flautista al llegar a la ciudad?', opciones: ['Con ropa de colores', 'Con armadura de hierro', 'Todo de negro'], correcta: 0 },
+        { pregunta: '¿Dónde entraban los ratones antes de llegar el flautista?', opciones: ['En todas las despensas', 'Solo en el río', 'En los barcos'], correcta: 0 },
+        { pregunta: '¿Qué se necesita para vivir en armonía según el desenlace?', opciones: ['Cumplir las promesas con honor', 'Tener muchas flautas', 'No hacer tratos'], correcta: 0 }
       ]
     },
     {
@@ -196,10 +212,12 @@ export class Cuentos implements OnInit, OnDestroy {
       moraleja: 'La alegría sencilla, el amor a la naturaleza y la amistad transforman vidas.',
       quiz: [
         { pregunta: '¿Dónde vivía el abuelo de Heidi?', opciones: ['Junto a la playa', 'En lo alto de los Alpes suizos', 'En una gran ciudad'], correcta: 1 },
-        { pregunta: '¿Qué animales cuidaba Heidi en las montañas junto a Pedro?', opciones: ['Cabritas', 'Ovejas negras', 'Caballos'], correcta: 0 },
+        { pregunta: '¿Qué animales cuidaba Heidi en las montañas?', opciones: ['Cabritas', 'Ovejas negras', 'Caballos'], correcta: 0 },
         { pregunta: '¿Cómo se llamaba la amiga a quien Heidi ayudó con su cariño?', opciones: ['Clara', 'Sofía', 'Elena'], correcta: 0 },
         { pregunta: '¿Cómo cambió el carácter del abuelo gracias a Heidi?', opciones: ['Se volvió más amable y cariñoso', 'Se fue de viaje', 'Se mudó a la ciudad'], correcta: 0 },
-        { pregunta: '¿Qué valores destaca la historia de Heidi?', opciones: ['El amor a la naturaleza y la amistad sincera', 'El lujo y la riqueza', 'El miedo a las montañas'], correcta: 0 }
+        { pregunta: '¿Qué valores destaca la historia de Heidi?', opciones: ['El amor a la naturaleza y la amistad sincera', 'El lujo y la riqueza', 'El miedo a las montañas'], correcta: 0 },
+        { pregunta: '¿De qué estaba rodeada la cabaña del abuelo?', opciones: ['De pinos, flores silvestres y aire puro', 'De edificios altos', 'De dunas de arena'], correcta: 0 },
+        { pregunta: '¿Qué logró recuperar Clara gracias al cariño de Heidi y las montañas?', opciones: ['La alegría y la fuerza', 'Un tesoro perdido', 'Un barco'], correcta: 0 }
       ]
     },
     {
@@ -217,7 +235,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿En qué país ocurre la historia de Guillermo Tell?', opciones: ['En Suiza', 'En Egipto', 'En Japón'], correcta: 0 },
         { pregunta: '¿Qué cualidad permitió a Guillermo superar la difícil prueba?', opciones: ['Su serenidad y pulso firme', 'La suerte', 'La ayuda de un mago'], correcta: 0 },
         { pregunta: '¿Qué inspiró su valentía en los habitantes de las aldeas?', opciones: ['Unirse para defender su libertad y justicia', 'Mudarse lejos', 'Dejar de trabajar'], correcta: 0 },
-        { pregunta: '¿Qué enseñanza transmite este relato?', opciones: ['Que la calma y el valor vencen la injusticia', 'Que es mejor rendirse', 'Que las montañas son peligrosas'], correcta: 0 }
+        { pregunta: '¿Qué enseñanza transmite este relato?', opciones: ['Que la calma y el valor vencen la injusticia', 'Que es mejor rendirse', 'Que las montañas son peligrosas'], correcta: 0 },
+        { pregunta: '¿Quién lo obligó a realizar la prueba difícil?', opciones: ['Un gobernador injusto', 'Su mejor amigo', 'Un viajero'], correcta: 0 },
+        { pregunta: '¿De qué forma se unieron los habitantes de las aldeas vecinas?', opciones: ['Pacíficamente', 'Con peleas', 'Huyendo al mar'], correcta: 0 }
       ]
     },
     {
@@ -235,11 +255,13 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué flor cuidaba con tanto esmero el Principito?', opciones: ['Una rosa', 'Un girasol', 'Un clavel'], correcta: 0 },
         { pregunta: '¿Qué animal sabio le enseñó el secreto de la amistad en la Tierra?', opciones: ['Un zorro', 'Un león', 'Un águila'], correcta: 0 },
         { pregunta: '¿Qué hace que la rosa sea tan especial para el Principito?', opciones: ['El tiempo y el cariño que le dedicó', 'Su tamaño gigante', 'Que era de oro'], correcta: 0 },
-        { pregunta: '¿Cuál es la frase más famosa de esta historia?', opciones: ['Lo esencial es invisible a los ojos', 'El oro lo compra todo', 'Nadie necesita amigos'], correcta: 0 }
+        { pregunta: '¿Cuál es la frase más famosa de esta historia?', opciones: ['Lo esencial es invisible a los ojos', 'El oro lo compra todo', 'Nadie necesita amigos'], correcta: 0 },
+        { pregunta: '¿Qué cuidaba el Principito en su asteroide además de la rosa?', opciones: ['Sus volcanes', 'Un bosque de pinos', 'Un castillo'], correcta: 0 },
+        { pregunta: '¿Cómo se ve bien según la enseñanza del zorro?', opciones: ['Con el corazón', 'Con binoculares', 'Con lupa'], correcta: 0 }
       ]
     },
 
-    // ==================== 10 FÁBULAS ====================
+    // ==================== 10 FÁBULAS (7 PREGUNTAS C/U) ====================
     {
       id: 'f1',
       titulo: 'La Tortuga y la Liebre',
@@ -255,7 +277,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Hasta qué punto debían llegar en la carrera?', opciones: ['Hasta el río', 'Hasta el roble lejano', 'Hasta la montaña'], correcta: 1 },
         { pregunta: '¿Qué hizo la liebre a mitad del camino?', opciones: ['Se acostó a dormir una siesta', 'Ayudó a la tortuga', 'Se perdió en el bosque'], correcta: 0 },
         { pregunta: '¿Cómo logró ganar la tortuga?', opciones: ['Avanzando paso a paso sin detenerse', 'Usando una bicicleta', 'Tomando un atajo'], correcta: 0 },
-        { pregunta: '¿Cuál es la moraleja de esta fábula?', opciones: ['La constancia vence a la arrogancia', 'Correr rápido siempre gana', 'Dormir en carreras es bueno'], correcta: 0 }
+        { pregunta: '¿Cuál es la moraleja de esta fábula?', opciones: ['La constancia vence a la arrogancia', 'Correr rápido siempre gana', 'Dormir en carreras es bueno'], correcta: 0 },
+        { pregunta: '¿Por qué aceptó competir la tortuga?', opciones: ['Porque estaba cansada de las burlas', 'Porque quería ganar oro', 'Porque le gustaba dormir'], correcta: 0 },
+        { pregunta: '¿Cómo reaccionaron los animales del bosque cuando cruzó la meta?', opciones: ['Con aplausos de alegría', 'Se fueron a dormir', 'Se enojaron'], correcta: 0 }
       ]
     },
     {
@@ -273,7 +297,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué decidió hacer el león con el pequeño ratón?', opciones: ['Perdonarle la vida y dejarlo marchar', 'Encerrarlo', 'Rugirle muy fuerte'], correcta: 0 },
         { pregunta: '¿En qué trampa cayó atrapado el león días después?', opciones: ['En un pozo profundo', 'En una gruesa red de cazadores', 'En una jaula de hierro'], correcta: 1 },
         { pregunta: '¿Cómo liberó el ratón al león?', opciones: ['Llamando a los elefantes', 'Royendo con paciencia las cuerdas de la red', 'Buscando una llave'], correcta: 1 },
-        { pregunta: '¿Qué nos enseña esta fábula?', opciones: ['Que todos podemos ayudar sin importar nuestro tamaño', 'Que los leones no duermen', 'Que los ratones viven en redes'], correcta: 0 }
+        { pregunta: '¿Qué nos enseña esta fábula?', opciones: ['Que todos podemos ayudar sin importar nuestro tamaño', 'Que los leones no duermen', 'Que los ratones viven en redes'], correcta: 0 },
+        { pregunta: '¿Cómo supo el ratón que el león estaba en peligro?', opciones: ['Escuchó sus rugidos de auxilio en la sabana', 'Leyó un cartel', 'Se lo contó un ave'], correcta: 0 },
+        { pregunta: '¿Qué valor demostró el ratón al regresar a salvar al león?', opciones: ['La gratitud', 'El orgullo', 'La pereza'], correcta: 0 }
       ]
     },
     {
@@ -291,7 +317,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué cargaban las hormigas hacia su hormiguero?', opciones: ['Hojas secas', 'Granos de trigo', 'Piedras brillantes'], correcta: 1 },
         { pregunta: '¿Qué ocurrió cuando llegó el invierno?', opciones: ['El campo se cubrió de escarcha y no había comida', 'Salió más sol', 'Florecieron los árboles'], correcta: 0 },
         { pregunta: '¿Cómo reaccionaron las hormigas cuando la cigarra pidió ayuda?', opciones: ['Compartieron abrigo y alimento con ella', 'Cerraron la puerta', 'Se fueron de viaje'], correcta: 0 },
-        { pregunta: '¿Qué valor destaca esta fábula?', opciones: ['La previsión y el trabajo responsable', 'Cantar sin descansar', 'Dormir todo el verano'], correcta: 0 }
+        { pregunta: '¿Qué valor destaca esta fábula?', opciones: ['La previsión y el trabajo responsable', 'Cantar sin descansar', 'Dormir todo el verano'], correcta: 0 },
+        { pregunta: '¿Cómo llegó la cigarra al hormiguero en invierno?', opciones: ['Tiritando de frío y sin comida', 'Cantando y bailando', 'Cargando trigo'], correcta: 0 },
+        { pregunta: '¿Qué debemos equilibrar según la moraleja?', opciones: ['La diversión con la preparación para el futuro', 'Solo dormir', 'No hablar con vecinos'], correcta: 0 }
       ]
     },
     {
@@ -309,7 +337,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Por qué gritó la primera vez que venía un lobo?', opciones: ['Porque estaba aburrido y quiso gastar una broma', 'Porque vio una sombra', 'Porque se perdió'], correcta: 0 },
         { pregunta: '¿Qué hicieron los aldeanos las primeras veces?', opciones: ['Subieron corriendo con palos para ayudarlo', 'No le hicieron caso', 'Llamaron al rey'], correcta: 0 },
         { pregunta: '¿Por qué no subieron cuando apareció el lobo de verdad?', opciones: ['Porque creyeron que era otra mentira', 'Porque estaban durmiendo', 'Porque llovía fuerte'], correcta: 0 },
-        { pregunta: '¿Cuál es la enseñanza principal de esta fábula?', opciones: ['Que mentir hace perder la confianza de los demás', 'Que los lobos son buenos', 'Que cuidar ovejas es aburrido'], correcta: 0 }
+        { pregunta: '¿Cuál es la enseñanza principal de esta fábula?', opciones: ['Que mentir hace perder la confianza de los demás', 'Que los lobos son buenos', 'Que cuidar ovejas es aburrido'], correcta: 0 },
+        { pregunta: '¿Qué encontraron los aldeanos al subir la primera vez?', opciones: ['Solo al pastor riéndose', 'A tres lobos', 'Un tesoro'], correcta: 0 },
+        { pregunta: '¿Cómo describe la moraleja a la confianza?', opciones: ['Como un tesoro frágil', 'Como algo sin importancia', 'Como un juego'], correcta: 0 }
       ]
     },
     {
@@ -327,7 +357,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué fruta colgaba de la parra alta?', opciones: ['Manzanas rojas', 'Un racimo de uvas moradas', 'Peras dulces'], correcta: 1 },
         { pregunta: '¿Por qué no pudo comer las uvas?', opciones: ['Porque estaban demasiado altas', 'Porque tenían espinas', 'Porque había un perro'], correcta: 0 },
         { pregunta: '¿Qué excusa dijo al marcharse?', opciones: ['Que no tenía hambre', 'Que seguramente estaban verdes', 'Que ya era de noche'], correcta: 1 },
-        { pregunta: '¿Qué nos enseña esta fábula?', opciones: ['Aceptar nuestros límites con humildad y sinceridad', 'Que las uvas moradas son ácidas', 'Que nunca hay que saltar'], correcta: 0 }
+        { pregunta: '¿Qué nos enseña esta fábula?', opciones: ['Aceptar nuestros límites con humildad y sinceridad', 'Que las uvas moradas son ácidas', 'Que nunca hay que saltar'], correcta: 0 },
+        { pregunta: '¿Cómo quedó la zorra después de intentar saltar tantas veces?', opciones: ['Agotada', 'Con una cesta llena', 'Muy contenta'], correcta: 0 },
+        { pregunta: '¿Para qué dijo en voz alta que estaban verdes?', opciones: ['Para ocultar su frustración', 'Porque las probó', 'Porque se lo dijo un pájaro'], correcta: 0 }
       ]
     },
     {
@@ -345,7 +377,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué le pidió el zorro al cuervo para engañarlo?', opciones: ['Que cantara una canción', 'Que bajara a jugar', 'Que le diera una pluma'], correcta: 0 },
         { pregunta: '¿Qué ocurrió cuando el cuervo abrió el pico?', opciones: ['Se cayó el queso al suelo', 'Voló muy alto', 'Apareció otro pájaro'], correcta: 0 },
         { pregunta: '¿Por qué cayó en la trampa el cuervo?', opciones: ['Por vanidad ante los halagos exagerados', 'Porque tenía sueño', 'Porque hacía viento'], correcta: 0 },
-        { pregunta: '¿Cuál es la moraleja de esta fábula?', opciones: ['Desconfiar de los halagos falsos', 'Cantar siempre con comida en el pico', 'Compartir todo con los zorros'], correcta: 0 }
+        { pregunta: '¿Cuál es la moraleja de esta fábula?', opciones: ['Desconfiar de los halagos falsos', 'Cantar siempre con comida en el pico', 'Compartir todo con los zorros'], correcta: 0 },
+        { pregunta: '¿Dónde estaba posado el cuervo al inicio?', opciones: ['En la rama alta de un árbol', 'En el suelo', 'Sobre una roca'], correcta: 0 },
+        { pregunta: '¿Qué suelen esconder las adulaciones exageradas?', opciones: ['Intenciones interesadas', 'Regalos sorpresa', 'Amistad sincera'], correcta: 0 }
       ]
     },
     {
@@ -363,7 +397,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Con qué salvó la paloma a la hormiga?', opciones: ['Con una hoja de árbol', 'Con una cuerda', 'Con una piedra'], correcta: 0 },
         { pregunta: '¿Qué peligro amenazó días después a la paloma?', opciones: ['Un cazador que le apuntaba', 'Una tormenta de nieve', 'Un gato'], correcta: 0 },
         { pregunta: '¿Cómo ayudó la hormiga a la paloma?', opciones: ['Pellizcando el pie del cazador para que fallara', 'Cantando muy fuerte', 'Llamando al viento'], correcta: 0 },
-        { pregunta: '¿Qué valor principal enseña esta fábula?', opciones: ['La solidaridad y el agradecimiento', 'El orgullo', 'La competencia'], correcta: 0 }
+        { pregunta: '¿Qué valor principal enseña esta fábula?', opciones: ['La solidaridad y el agradecimiento', 'El orgullo', 'La competencia'], correcta: 0 },
+        { pregunta: '¿Qué hacía la paloma cuando el cazador se acercó?', opciones: ['Descansaba distraída en una rama', 'Bebía agua del arroyo', 'Buscaba comida'], correcta: 0 },
+        { pregunta: '¿Qué logró la paloma gracias al aviso de la hormiga?', opciones: ['Volar libre y ponerse a salvo', 'Atrapar al cazador', 'Hacer un nido'], correcta: 0 }
       ]
     },
     {
@@ -381,7 +417,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué comieron en la elegante casa de la ciudad?', opciones: ['Quesos y pasteles', 'Solo raíces', 'Frutas del bosque'], correcta: 0 },
         { pregunta: '¿Qué peligros los obligaron a huir en la ciudad?', opciones: ['Gatos y ruidos ensordecedores', 'La lluvia', 'Otros ratones'], correcta: 0 },
         { pregunta: '¿Qué decidió hacer finalmente el ratón de campo?', opciones: ['Quedarse a vivir en la ciudad', 'Regresar feliz a su tranquila madriguera', 'Viajar en tren'], correcta: 1 },
-        { pregunta: '¿Cuál es la moraleja de esta historia?', opciones: ['Vale más una vida sencilla en paz que lujos con sobresaltos', 'La ciudad siempre es mejor', 'Los ratones no comen queso'], correcta: 0 }
+        { pregunta: '¿Cuál es la moraleja de esta historia?', opciones: ['Vale más una vida sencilla en paz que lujos con sobresaltos', 'La ciudad siempre es mejor', 'Los ratones no comen queso'], correcta: 0 },
+        { pregunta: '¿Qué parentesco tenían los dos ratones protagonistas?', opciones: ['Eran primos', 'Eran vecinos', 'No se conocían'], correcta: 0 },
+        { pregunta: '¿De dónde era el agua que ofreció el ratón de campo?', opciones: ['De manantial fresco', 'De botella', 'De mar'], correcta: 0 }
       ]
     },
     {
@@ -399,7 +437,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué pensaron los granjeros que había dentro de la gallina?', opciones: ['Una mina entera de oro', 'Muchas plumas', 'Semillas mágicas'], correcta: 0 },
         { pregunta: '¿Qué defecto los llevó a tomar una mala decisión?', opciones: ['La codicia', 'La pereza', 'El miedo'], correcta: 0 },
         { pregunta: '¿Qué ocurrió al final de la fábula?', opciones: ['Perdieron para siempre su tesoro diario', 'Encontraron más gallinas de oro', 'Se mudaron a un palacio'], correcta: 0 },
-        { pregunta: '¿Qué enseñanza deja esta fábula?', opciones: ['Agradecer y cuidar lo que tenemos sin codicia', 'Querer todo de inmediato', 'No tener gallinas'], correcta: 0 }
+        { pregunta: '¿Qué enseñanza deja esta fábula?', opciones: ['Agradecer y cuidar lo que tenemos sin codicia', 'Querer todo de inmediato', 'No tener gallinas'], correcta: 0 },
+        { pregunta: '¿De qué material eran los huevos especiales de la gallina?', opciones: ['De oro puro', 'De plata', 'De cristal'], correcta: 0 },
+        { pregunta: '¿Cómo debieron administrar el regalo diario según el relato?', opciones: ['Con gratitud y sabiduría', 'Con prisa', 'Sin cuidado'], correcta: 0 }
       ]
     },
     {
@@ -417,14 +457,16 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué propuso colgarle al gato el ratón joven?', opciones: ['Un cascabel', 'Un listón azul', 'Una campana grande'], correcta: 0 },
         { pregunta: '¿Qué pregunta hizo el ratón anciano tras los aplausos?', opciones: ['Quién se atrevería a ponerle el cascabel al gato', 'Dónde comprarían el cascabel', 'De qué color era el gato'], correcta: 0 },
         { pregunta: '¿Cómo reaccionaron los demás ratones ante la pregunta?', opciones: ['Guardaron silencio porque nadie se atrevía', 'Salieron corriendo a hacerlo', 'Se pusieron a bailar'], correcta: 0 },
-        { pregunta: '¿Qué enseñanza deja esta fábula?', opciones: ['Que es más fácil proponer ideas que llevarlas a cabo', 'Que los cascabeles no suenan', 'Que los gatos usan collares'], correcta: 0 }
+        { pregunta: '¿Qué enseñanza deja esta fábula?', opciones: ['Que es más fácil proponer ideas que llevarlas a cabo', 'Que los cascabeles no suenan', 'Que los gatos usan collares'], correcta: 0 },
+        { pregunta: '¿Para qué serviría el cascabel según la propuesta?', opciones: ['Para oír acercarse al gato desde lejos', 'Para adornarlo', 'Para despertarlo'], correcta: 0 },
+        { pregunta: '¿Qué necesitan las buenas ideas para funcionar según el desenlace?', opciones: ['Planes realistas y valentía para ejecutarse', 'Solo aplausos', 'Mucha suerte'], correcta: 0 }
       ]
     },
 
-    // ==================== 10 POEMAS ====================
+    // ==================== 10 POEMAS (7 PREGUNTAS C/U) ====================
     {
       id: 'p1',
-      titulo: 'Los maderos de San Juan — José Rosas Moreno (1874)',
+      titulo: 'Los maderos de San Juan - José Rosas Moreno (1874)',
       categoria: 'Poemas',
       imagenUrl: 'los maderos de san juan.png',
       resumen: 'Ronda tradicional mexicana llena de ritmo y alegría infantil.',
@@ -443,12 +485,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué piden los maderos en la primera estrofa?', opciones: ['Pan y huesos', 'Agua y leche', 'Frutas y flores'], correcta: 0 },
         { pregunta: '¿Qué les dan cuando piden huesos?', opciones: ['Queso', 'Miel', 'Dulces'], correcta: 0 },
         { pregunta: '¿A qué se comparan los niños saltando en la ronda?', opciones: ['A barcas en la onda', 'A nubes blancas', 'A pájaros azules'], correcta: 0 },
-        { pregunta: '¿Con qué sentimiento se ponen a cantar al final?', opciones: ['Con cariño y alegría', 'Con prisa', 'Con sueño'], correcta: 0 }
+        { pregunta: '¿Con qué sentimiento se ponen a cantar al final?', opciones: ['Con cariño y alegría', 'Con prisa', 'Con sueño'], correcta: 0 },
+        { pregunta: '¿Qué palabra rima con "San Juan" en la primera estrofa?', opciones: ['Dan', 'Queso', 'Huesos'], correcta: 0 },
+        { pregunta: '¿En qué momento del día saltan como barcas en la onda?', opciones: ['Al llegar el amanecer', 'A medianoche', 'Al atardecer'], correcta: 0 }
       ]
     },
     {
       id: 'p2',
-      titulo: 'El niño y el trompo — Amado Nervo (1905)',
+      titulo: 'El niño y el trompo - Amado Nervo (1905)',
       categoria: 'Poemas',
       imagenUrl: 'el nino y el trompo.png',
       resumen: 'Versos sobre el giro mágico de un trompo de madera en manos de un niño curioso.',
@@ -467,12 +511,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Sobre qué gira el trompo en la primera estrofa?', opciones: ['Sobre su punta de acero', 'Sobre una mesa de cristal', 'Sobre el agua'], correcta: 0 },
         { pregunta: '¿Qué dibuja el trompo cuando la cuerda lo lanza?', opciones: ['Círculos mágicos', 'Estrellas rojas', 'Líneas rectas'], correcta: 0 },
         { pregunta: '¿Cómo parece estar el trompo cuando gira muy rápido?', opciones: ['Dormido de tan quieto al girar', 'Cansado', 'Escondido'], correcta: 0 },
-        { pregunta: '¿Cómo mira el niño su juguete en la última estrofa?', opciones: ['Sonriente', 'Enojado', 'Distraído'], correcta: 0 }
+        { pregunta: '¿Cómo mira el niño su juguete en la última estrofa?', opciones: ['Sonriente', 'Enojado', 'Distraído'], correcta: 0 },
+        { pregunta: '¿A qué se compara el trompo bailando en el patio?', opciones: ['A un lucero ligero', 'A un barco', 'A una nube'], correcta: 0 },
+        { pregunta: '¿Qué guarda el trompo en su centro vivo?', opciones: ['La fuerza para bailar', 'Una moneda', 'Un cascabel'], correcta: 0 }
       ]
     },
     {
       id: 'p3',
-      titulo: 'La gallina ciega — Juan de Dios Peza (1890)',
+      titulo: 'La gallina ciega - Juan de Dios Peza (1890)',
       categoria: 'Poemas',
       imagenUrl: 'la gallina ciega.png',
       resumen: 'Poema tierno sobre el juego infantil donde las risas guían los pasos.',
@@ -491,12 +537,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué lleva puesto en los ojos quien juega a la gallina ciega?', opciones: ['Un pañuelo', 'Un sombrero grande', 'Un antifaz de plumas'], correcta: 0 },
         { pregunta: '¿Cuántas vueltas da despacito al empezar?', opciones: ['Tres vueltas', 'Diez vueltas', 'Una vuelta'], correcta: 0 },
         { pregunta: '¿Qué hacen los demás niños mientras busca?', opciones: ['Cantan con gran emoción', 'Se van a casa', 'Guardan silencio total'], correcta: 0 },
-        { pregunta: '¿Qué triunfa siempre en los juegos de niños según el final?', opciones: ['La alegría', 'El silencio', 'El cansancio'], correcta: 0 }
+        { pregunta: '¿Qué triunfa siempre en los juegos de niños según el final?', opciones: ['La alegría', 'El silencio', 'El cansancio'], correcta: 0 },
+        { pregunta: '¿Cómo lleva los brazos quien busca en el juego?', opciones: ['Hacia el frente', 'En los bolsillos', 'Cruzados'], correcta: 0 },
+        { pregunta: '¿Qué estalla cuando al fin atrapa a alguien?', opciones: ['La algarabía', 'Una tormenta', 'Un globo'], correcta: 0 }
       ]
     },
     {
       id: 'p4',
-      titulo: 'Ronda de la luna — Alfonso Reyes (1924)',
+      titulo: 'Ronda de la luna - Alfonso Reyes (1924)',
       categoria: 'Poemas',
       imagenUrl: 'ronda de la luna.png',
       resumen: 'Versos luminosos de Alfonso Reyes dedicados a la luna y las estrellas.',
@@ -515,12 +563,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿De qué viene vestida la luna en la primera estrofa?', opciones: ['De blanca plata', 'De verde esmeralda', 'De azul marino'], correcta: 0 },
         { pregunta: '¿Qué forman las estrellas alrededor de la luna?', opciones: ['Un collar de fiel diamante', 'Una escalera', 'Un puente'], correcta: 0 },
         { pregunta: '¿Desde dónde miran los niños hacia arriba?', opciones: ['Desde el jardín', 'Desde un barco', 'Desde una cueva'], correcta: 0 },
-        { pregunta: '¿Quién pinta de sol dorado la mañana al final?', opciones: ['La aurora', 'El viento', 'La lluvia'], correcta: 0 }
+        { pregunta: '¿Quién pinta de sol dorado la mañana al final?', opciones: ['La aurora', 'El viento', 'La lluvia'], correcta: 0 },
+        { pregunta: '¿Por dónde viene rodando la luna?', opciones: ['Por el camino del cielo', 'Por el bosque', 'Por el río'], correcta: 0 },
+        { pregunta: '¿Qué palabra rima con "cielo" en la primera estrofa?', opciones: ['Hielo', 'Plata', 'Luna'], correcta: 0 }
       ]
     },
     {
       id: 'p5',
-      titulo: 'El grillo — Francisco Gabilondo Soler "Cri-Cri" (1934)',
+      titulo: 'El grillo - Francisco Gabilondo Soler "Cri-Cri" (1934)',
       categoria: 'Poemas',
       imagenUrl: 'el grillo.png',
       resumen: 'Canto alegre al grillo cantor que llena de música las noches del campo.',
@@ -539,12 +589,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Dónde canta el grillo en la primera estrofa?', opciones: ['Debajo de una hoja verde', 'En lo alto de un pino', 'Junto al mar'], correcta: 0 },
         { pregunta: '¿Qué instrumento afina cuando salen los luceritos?', opciones: ['Su violincito', 'Una trompeta', 'Un piano'], correcta: 0 },
         { pregunta: '¿Qué flores escuchan al grillo en la pradera?', opciones: ['Las margaritas', 'Los tulipanes', 'Los girasoles'], correcta: 0 },
-        { pregunta: '¿De qué nos llena su música nocturna según el cierre?', opciones: ['De fantasía', 'De sueño', 'De frío'], correcta: 0 }
+        { pregunta: '¿De qué nos llena su música nocturna según el cierre?', opciones: ['De fantasía', 'De sueño', 'De frío'], correcta: 0 },
+        { pregunta: '¿Cómo lleva el grillo su traje?', opciones: ['Bien cepillado', 'Muy arrugado', 'De color rojo'], correcta: 0 },
+        { pregunta: '¿Quién lo aplaude desde allá afuera en la noche?', opciones: ['La luna redonda', 'El sol', 'Una nube'], correcta: 0 }
       ]
     },
     {
       id: 'p6',
-      titulo: 'La patita — Francisco Gabilondo Soler "Cri-Cri" (1935)',
+      titulo: 'La patita - Francisco Gabilondo Soler "Cri-Cri" (1935)',
       categoria: 'Poemas',
       imagenUrl: 'la patita.png',
       resumen: 'Historia rimada sobre una mamá patita trabajadora que cuida con amor a sus patitos.',
@@ -563,15 +615,17 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué lleva en la mano para hacer sus compras?', opciones: ['Su cesta', 'Una mochila', 'Una caja'], correcta: 0 },
         { pregunta: '¿Qué compra la patita en el mercado?', opciones: ['Frutas y verduras', 'Juguetes', 'Libros'], correcta: 0 },
         { pregunta: '¿Cómo la esperan sus patitos en la casa?', opciones: ['Muy formados y limpitos', 'Durmiendo', 'Escondidos'], correcta: 0 },
-        { pregunta: '¿Qué agradecen los patitos al comer?', opciones: ['El cariño de quien los sabe querer', 'El día soleado', 'El agua del río'], correcta: 0 }
+        { pregunta: '¿Qué agradecen los patitos al comer?', opciones: ['El cariño de quien los sabe querer', 'El día soleado', 'El agua del río'], correcta: 0 },
+        { pregunta: '¿Qué llena de dicha el hogar según la tercera estrofa?', opciones: ['El esfuerzo', 'El silencio', 'El descanso'], correcta: 0 },
+        { pregunta: '¿Qué cantan felices los patitos al comer?', opciones: ['Cua, cua, cua', 'Pío, pío', 'Cri-cri'], correcta: 0 }
       ]
     },
     {
       id: 'p7',
-      titulo: 'El ratón vaquero — Francisco Gabilondo Soler "Cri-Cri" (1936)',
+      titulo: 'El ratón vaquero - Francisco Gabilondo Soler "Cri-Cri" (1936)',
       categoria: 'Poemas',
       imagenUrl: 'el raton vaquero.png',
-      resumen: 'Aventura divertida de un pequeño ratón con sombrero y pistolas de juguete.',
+      resumen: 'Aventura divertida de un pequeño ratón con sombrero y botas de vaquero.',
       introduccion: 'Un simpático ratón vaquero llega cantando con su sombrero ancho y botas.',
       nudo: 'Aunque presume ser muy valiente, descubre que la amistad es mejor que cualquier duelo.',
       desenlace: 'Todos ríen y cantan con las ocurrencias del famoso personaje de Cri-Cri.',
@@ -587,12 +641,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué lleva en sus pies el ratón?', opciones: ['Botas de vaquero y espuelas', 'Sandalias', 'Patines'], correcta: 0 },
         { pregunta: '¿Cómo es en realidad el ratón aunque quiera verse rudo?', opciones: ['Es un ratón juguetón', 'Es muy enojón', 'Es silencioso'], correcta: 0 },
         { pregunta: '¿Qué prefiere compartir con canción?', opciones: ['Un buen trozo de queso', 'Una manzana', 'Un pastel'], correcta: 0 },
-        { pregunta: '¿Quién creó este personaje musical en 1936?', opciones: ['Cri-Cri', 'Alfonso Reyes', 'Octavio Paz'], correcta: 0 }
+        { pregunta: '¿Quién creó este personaje musical en 1936?', opciones: ['Cri-Cri', 'Alfonso Reyes', 'Octavio Paz'], correcta: 0 },
+        { pregunta: '¿Cómo son las espuelas que trae puestas?', opciones: ['Relucientes', 'Oxidadas', 'De madera'], correcta: 0 },
+        { pregunta: '¿A qué nos invita este simpático vaquero al final?', opciones: ['A sonreír', 'A dormir', 'A correr'], correcta: 0 }
       ]
     },
     {
       id: 'p8',
-      titulo: 'Mariposa del aire — Carlos Pellicer (1929)',
+      titulo: 'Mariposa del aire - Carlos Pellicer (1929)',
       categoria: 'Poemas',
       imagenUrl: 'mariposa del aire.png',
       resumen: 'Adaptación infantil llena de color sobre el vuelo ligero de una mariposa en el jardín.',
@@ -611,12 +667,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿De qué colores se describe a la mariposa en la primera estrofa?', opciones: ['Dorada y verde', 'Azul y blanca', 'Roja y negra'], correcta: 0 },
         { pregunta: '¿Entre qué vuela con suave vaivén?', opciones: ['Entre las flores', 'Entre las nubes grises', 'Sobre el mar'], correcta: 0 },
         { pregunta: '¿Qué recomienda la última estrofa hacer con la mariposa?', opciones: ['No tocarla y dejarla volar', 'Guardarla en una caja', 'Seguirla con una red'], correcta: 0 },
-        { pregunta: '¿Cuál es el dulce hogar de la mariposa?', opciones: ['El aire del campo', 'Una jaula', 'Un florero'], correcta: 0 }
+        { pregunta: '¿Cuál es el dulce hogar de la mariposa?', opciones: ['El aire del campo', 'Una jaula', 'Un florero'], correcta: 0 },
+        { pregunta: '¿De qué pinta los jardines al volar?', opciones: ['De luz y de bien', 'De gris', 'De sombra'], correcta: 0 },
+        { pregunta: '¿A qué luz se compara en la segunda estrofa?', opciones: ['A luz de candil', 'A luz de relámpago', 'A luz de faro'], correcta: 0 }
       ]
     },
     {
       id: 'p9',
-      titulo: 'Pajarito de papel — Octavio Paz (1957)',
+      titulo: 'Pajarito de papel - Octavio Paz (1957)',
       categoria: 'Poemas',
       imagenUrl: 'pajarito de papel.png',
       resumen: 'Poema breve y luminoso sobre el arte de doblar papel y darle vida con la imaginación.',
@@ -635,12 +693,14 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Cómo se hizo el pajarito en la primera estrofa?', opciones: ['Doblando una hoja de papel con las manos', 'Tallando madera', 'Pintando una piedra'], correcta: 0 },
         { pregunta: '¿Con qué alas vuela por el cuarto?', opciones: ['Con alas de ilusión', 'Con alas de metal', 'Con alas de tela'], correcta: 0 },
         { pregunta: '¿Dónde se posa el pajarito mientras el niño escribe?', opciones: ['En su cuaderno', 'En la ventana', 'En un árbol'], correcta: 0 },
-        { pregunta: '¿A qué se compara su ligereza al final?', opciones: ['Ligero como la luz', 'Pesado como el hierro', 'Rápido como el trueno'], correcta: 0 }
+        { pregunta: '¿A qué se compara su ligereza al final?', opciones: ['Ligero como la luz', 'Pesado como el hierro', 'Rápido como el trueno'], correcta: 0 },
+        { pregunta: '¿De qué color era el pajarito hecho de papel?', opciones: ['Blanco', 'Negro', 'Morado'], correcta: 0 },
+        { pregunta: '¿Qué lleva dentro de sus alas según el último verso?', opciones: ['Mi sonrisa y juventud', 'Semillas de trigo', 'Gotas de lluvia'], correcta: 0 }
       ]
     },
     {
       id: 'p10',
-      titulo: 'El sol de Monterrey — Alfonso Reyes (1932)',
+      titulo: 'El sol de Monterrey - Alfonso Reyes (1932)',
       categoria: 'Poemas',
       imagenUrl: 'el sol de monterrey.png',
       resumen: 'Recuerdo luminoso de la infancia bajo el sol brillante del norte de México.',
@@ -659,11 +719,13 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué seguía al poeta cuando era niño según la primera estrofa?', opciones: ['El sol', 'Una nube', 'Un río'], correcta: 0 },
         { pregunta: '¿A qué compara al sol que andaba detrás de él?', opciones: ['A un perrito faldero', 'A un caballo', 'A un barco'], correcta: 0 },
         { pregunta: '¿Con qué jugaba a las carreras el sol de patio en patio?', opciones: ['Con su sombra', 'Con las flores', 'Con el viento'], correcta: 0 },
-        { pregunta: '¿Dónde guarda ese recuerdo luminoso al final del poema?', opciones: ['Dentro del alma', 'En un cofre', 'En un libro viejo'], correcta: 0 }
+        { pregunta: '¿Dónde guarda ese recuerdo luminoso al final del poema?', opciones: ['Dentro del alma', 'En un cofre', 'En un libro viejo'], correcta: 0 },
+        { pregunta: '¿De qué color se describe al sol en la segunda estrofa?', opciones: ['Claro y amarillo', 'Rojo intenso', 'Naranja oscuro'], correcta: 0 },
+        { pregunta: '¿Cómo guarda ese recuerdo dentro del alma?', opciones: ['Como eterna amistad', 'Como un secreto', 'Como un mapa'], correcta: 0 }
       ]
     },
 
-    // ==================== 10 LEYENDAS ====================
+    // ==================== 10 LEYENDAS (7 PREGUNTAS C/U) ====================
     {
       id: 'l1',
       titulo: 'La Leyenda del Conejo en la Luna',
@@ -679,7 +741,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué sintió tras caminar todo el día?', opciones: ['Hambre y cansancio', 'Mucho frío', 'Miedo'], correcta: 0 },
         { pregunta: '¿Qué comía el pequeño conejo blanco cuando lo encontró?', opciones: ['Tréboles', 'Zanahorias', 'Manzanas'], correcta: 0 },
         { pregunta: '¿Qué gesto tuvo el conejo con Quetzalcóatl?', opciones: ['Le ofreció compartir su alimento sin pedir nada a cambio', 'Se escondió en su madriguera', 'Salió corriendo'], correcta: 0 },
-        { pregunta: '¿Dónde quedó plasmada la silueta del conejo?', opciones: ['En la luna llena', 'En una montaña', 'En el sol'], correcta: 0 }
+        { pregunta: '¿Dónde quedó plasmada la silueta del conejo?', opciones: ['En la luna llena', 'En una montaña', 'En el sol'], correcta: 0 },
+        { pregunta: '¿Qué sintió Quetzalcóatl ante el gesto del conejo?', opciones: ['Se conmovió por tanta nobleza', 'Se enojó', 'Se durmió'], correcta: 0 },
+        { pregunta: '¿Qué valor simboliza el conejo en la luna según la moraleja?', opciones: ['La generosidad desinteresada', 'La velocidad', 'La astucia'], correcta: 0 }
       ]
     },
     {
@@ -697,7 +761,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Qué característica especial tienen los balcones de ese callejón?', opciones: ['Están tan cerca que casi se tocan', 'Son de oro puro', 'Están bajo el agua'], correcta: 0 },
         { pregunta: '¿Cómo son las calles tradicionales donde se ubica el callejón?', opciones: ['Empedradas y pintorescas', 'De arena', 'De hielo'], correcta: 0 },
         { pregunta: '¿Qué compartían los jóvenes de balcón a balcón?', opciones: ['Poemas y sueños de reconciliación', 'Mapas antiguos', 'Recetas'], correcta: 0 },
-        { pregunta: '¿Qué valor nos recuerda esta leyenda tradicional?', opciones: ['La importancia del diálogo y el respeto', 'El enojo entre vecinos', 'No salir al balcón'], correcta: 0 }
+        { pregunta: '¿Qué valor nos recuerda esta leyenda tradicional?', opciones: ['La importancia del diálogo y el respeto', 'El enojo entre vecinos', 'No salir al balcón'], correcta: 0 },
+        { pregunta: '¿Por qué los balcones casi se rozan entre sí?', opciones: ['Porque el callejón es muy estrecho', 'Porque son gigantes', 'Porque están unidos por un puente'], correcta: 0 },
+        { pregunta: '¿Qué tienden el respeto y el diálogo sincero según la moraleja?', opciones: ['Puentes donde parecen existir barreras', 'Murallas altas', 'Caminos largos'], correcta: 0 }
       ]
     },
     {
@@ -715,7 +781,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Dónde se ocultaba el grano dorado del maíz?', opciones: ['Tras inmensas montañas', 'En el fondo del mar', 'En una cueva de hielo'], correcta: 0 },
         { pregunta: '¿En qué insecto se transformó Quetzalcóatl para cruzar las rocas?', opciones: ['En una hormiga negra', 'En una mariposa', 'En un escarabajo'], correcta: 0 },
         { pregunta: '¿Cómo transportó el grano de regreso?', opciones: ['En sus mandíbulas', 'En una cesta', 'Sobre una hoja'], correcta: 0 },
-        { pregunta: '¿Qué enseñanza transmite esta leyenda?', opciones: ['Que la inteligencia y perseverancia superan la fuerza bruta', 'Que las montañas se pueden empujar', 'Que las hormigas no trabajan'], correcta: 0 }
+        { pregunta: '¿Qué enseñanza transmite esta leyenda?', opciones: ['Que la inteligencia y perseverancia superan la fuerza bruta', 'Que las montañas se pueden empujar', 'Que las hormigas no trabajan'], correcta: 0 },
+        { pregunta: '¿Qué intentaron hacer primero los otros dioses sin éxito?', opciones: ['Mover las inmensas montañas', 'Volar sobre las nubes', 'Construir un barco'], correcta: 0 },
+        { pregunta: '¿Cómo debían sembrar el maíz los pueblos al recibirlo?', opciones: ['Con respeto', 'Con prisa', 'En la oscuridad'], correcta: 0 }
       ]
     },
     {
@@ -733,7 +801,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Quién era Iztaccíhuatl en la leyenda?', opciones: ['Una noble princesa', 'Una hechicera', 'Una reina del mar'], correcta: 0 },
         { pregunta: '¿Qué sostuvo Popocatépetl mientras velaba el descanso de la princesa?', opciones: ['Una antorcha encendida', 'Una espada de oro', 'Un escudo'], correcta: 0 },
         { pregunta: '¿En qué se transformaron con el paso del tiempo?', opciones: ['En dos majestuosos volcanes cubiertos de nieve', 'En dos ríos', 'En dos islas'], correcta: 0 },
-        { pregunta: '¿Qué valor simbolizan estos dos volcanes juntos?', opciones: ['La lealtad y el cariño eterno', 'La competencia', 'El olvido'], correcta: 0 }
+        { pregunta: '¿Qué valor simbolizan estos dos volcanes juntos?', opciones: ['La lealtad y el cariño eterno', 'La competencia', 'El olvido'], correcta: 0 },
+        { pregunta: '¿A qué partió Popocatépetl antes del rumor equivocado?', opciones: ['A defender su pueblo', 'A buscar oro', 'A navegar'], correcta: 0 },
+        { pregunta: '¿De qué se cubrieron ambos con el paso del tiempo?', opciones: ['De nieve', 'De arena', 'De agua'], correcta: 0 }
       ]
     },
     {
@@ -751,7 +821,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Con qué material tallaron al colibrí?', opciones: ['Con una piedra de jade', 'Con barro', 'Con madera de cedro'], correcta: 0 },
         { pregunta: '¿Cómo cobró vida la figura tallada?', opciones: ['Cuando los dioses soplaron sobre ella', 'Con la lluvia', 'Con el fuego'], correcta: 0 },
         { pregunta: '¿Qué lleva el colibrí al volar de flor en flor?', opciones: ['Deseos de cariño y alegría', 'Semillas de trigo', 'Gotas de oro'], correcta: 0 },
-        { pregunta: '¿Por qué nunca se debe atrapar a un colibrí según la leyenda?', opciones: ['Porque debe volar libre para cumplir su misión', 'Porque se convierte en piedra', 'Porque no come flores'], correcta: 0 }
+        { pregunta: '¿Por qué nunca se debe atrapar a un colibrí según la leyenda?', opciones: ['Porque debe volar libre para cumplir su misión', 'Porque se convierte en piedra', 'Porque no come flores'], correcta: 0 },
+        { pregunta: '¿Cómo eran las plumas del pájaro que salió volando?', opciones: ['Iridiscentes', 'Grises', 'De hierro'], correcta: 0 },
+        { pregunta: '¿Qué llena el mundo de armonía según la moraleja?', opciones: ['Los buenos deseos y el respeto a la libertad natural', 'Las jaulas doradas', 'El ruido'], correcta: 0 }
       ]
     },
     {
@@ -769,7 +841,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿En cuánto tiempo se construyó el puente según la leyenda?', opciones: ['En una sola noche', 'En diez años', 'En un mes'], correcta: 0 },
         { pregunta: '¿Qué pedía a cambio el constructor misterioso?', opciones: ['Al primero que cruzara el puente al amanecer', 'Cien monedas de oro', 'Toda la cosecha'], correcta: 0 },
         { pregunta: '¿Cómo resolvió el problema el aldeano ingenioso?', opciones: ['Haciendo cruzar primero a un animalito tras un pan', 'Derrumbando el puente', 'Nadando por el río'], correcta: 0 },
-        { pregunta: '¿Qué cualidad permitió salvar al pueblo en esta leyenda?', opciones: ['El ingenio y la astucia', 'La fuerza física', 'El miedo'], correcta: 0 }
+        { pregunta: '¿Qué cualidad permitió salvar al pueblo en esta leyenda?', opciones: ['El ingenio y la astucia', 'La fuerza física', 'El miedo'], correcta: 0 },
+        { pregunta: '¿Qué dividía al pueblo antes de tener el puente?', opciones: ['Un río caudaloso', 'Un desierto', 'Una muralla'], correcta: 0 },
+        { pregunta: '¿Para quién quedó el puente finalmente?', opciones: ['Para todo el pueblo', 'Para el constructor', 'Nadie lo usó'], correcta: 0 }
       ]
     },
     {
@@ -787,7 +861,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿A quién ofrecían flores en lo alto de la montaña?', opciones: ['Al dios Sol, Tonatiuh', 'Al viento', 'Al mar'], correcta: 0 },
         { pregunta: '¿Qué transformó la flor silvestre en cempasúchil?', opciones: ['Un rayo dorado del sol', 'Una gota de lluvia', 'Una estrella'], correcta: 0 },
         { pregunta: '¿De qué color intenso es la flor de cempasúchil?', opciones: ['Naranja dorado', 'Azul marino', 'Morado oscuro'], correcta: 0 },
-        { pregunta: '¿Qué simboliza esta flor en las tradiciones mexicanas?', opciones: ['El recuerdo luminoso y el cariño hacia nuestros seres queridos', 'El inicio del invierno', 'La lluvia'], correcta: 0 }
+        { pregunta: '¿Qué simboliza esta flor en las tradiciones mexicanas?', opciones: ['El recuerdo luminoso y el cariño hacia nuestros seres queridos', 'El inicio del invierno', 'La lluvia'], correcta: 0 },
+        { pregunta: '¿Cómo se llamaban los dos protagonistas de esta leyenda?', opciones: ['Xóchitl y Huitzilin', 'Popocatépetl e Iztaccíhuatl', 'Hansel y Gretel'], correcta: 0 },
+        { pregunta: '¿En qué estación del año ilumina los altares esta flor?', opciones: ['Cada otoño', 'En verano', 'En invierno'], correcta: 0 }
       ]
     },
     {
@@ -805,7 +881,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿Cuándo aparecía el misterioso guardián del bosque?', opciones: ['Cuando alguien intentaba dañar árboles o animales', 'Al mediodía en la ciudad', 'Durante las fiestas'], correcta: 0 },
         { pregunta: '¿Qué formas de animales suele tomar el guardián en los relatos?', opciones: ['De jaguar o búho', 'De pingüino', 'De ballena'], correcta: 0 },
         { pregunta: '¿Qué aprendieron los habitantes gracias a esta leyenda?', opciones: ['A cuidar bosques, ríos y fauna con respeto', 'A cortar árboles', 'A no salir de casa'], correcta: 0 },
-        { pregunta: '¿Cuál es la enseñanza principal de esta leyenda?', opciones: ['Vivir en armonía y respeto con la naturaleza', 'Tener miedo al bosque', 'Cazar animales'], correcta: 0 }
+        { pregunta: '¿Cuál es la enseñanza principal de esta leyenda?', opciones: ['Vivir en armonía y respeto con la naturaleza', 'Tener miedo al bosque', 'Cazar animales'], correcta: 0 },
+        { pregunta: '¿En qué tipo de bosques surge esta tradición?', opciones: ['En los bosques de niebla', 'En los desiertos', 'En los glaciares'], correcta: 0 },
+        { pregunta: '¿Para qué aparecía el guardián entre la neblina?', opciones: ['Para guiarlos de regreso al camino del respeto', 'Para asustar a los niños', 'Para pedir comida'], correcta: 0 }
       ]
     },
     {
@@ -823,7 +901,9 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿En qué fecha resonó su llamado histórico?', opciones: ['El 16 de septiembre de 1810', 'El 5 de mayo', 'El 20 de noviembre'], correcta: 0 },
         { pregunta: '¿De qué metal está fundida la campana?', opciones: ['De bronce', 'De plata', 'De aluminio'], correcta: 0 },
         { pregunta: '¿Para qué llamó su tañido al pueblo aquella madrugada?', opciones: ['Para unirse por la justicia y la independencia', 'Para anunciar una feria', 'Para pedir lluvia'], correcta: 0 },
-        { pregunta: '¿Qué simboliza hoy la Campana de Dolores?', opciones: ['Valentía, unión y libertad', 'Silencio', 'Tristeza'], correcta: 0 }
+        { pregunta: '¿Qué simboliza hoy la Campana de Dolores?', opciones: ['Valentía, unión y libertad', 'Silencio', 'Tristeza'], correcta: 0 },
+        { pregunta: '¿En qué edificio se encontraba la campana aquella madrugada?', opciones: ['En la parroquia de Dolores Hidalgo', 'En un barco', 'En una escuela'], correcta: 0 },
+        { pregunta: '¿Qué despertó su sonido en todo el país?', opciones: ['La esperanza', 'El sueño', 'El olvido'], correcta: 0 }
       ]
     },
     {
@@ -841,29 +921,68 @@ export class Cuentos implements OnInit, OnDestroy {
         { pregunta: '¿A qué se parece la silueta del cerro?', opciones: ['A una silla de montar gigante', 'A un barco pirata', 'A una pirámide'], correcta: 0 },
         { pregunta: '¿Dónde dicen los abuelos que se guarda el antiguo tesoro?', opciones: ['En sus cuevas ocultas', 'En el fondo de un lago', 'Debajo de un puente'], correcta: 0 },
         { pregunta: '¿Con qué actitud hay que subir la montaña según la leyenda?', opciones: ['Con corazón limpio y respeto por la naturaleza', 'Con codicia', 'Sin mirar el paisaje'], correcta: 0 },
-        { pregunta: '¿Cuál es el verdadero tesoro al llegar a la cima?', opciones: ['La belleza de la tierra y el esfuerzo compartido', 'Un cofre lleno de monedas', 'Una corona'], correcta: 0 }
+        { pregunta: '¿Cuál es el verdadero tesoro al llegar a la cima?', opciones: ['La belleza de la tierra y el esfuerzo compartido', 'Un cofre lleno de monedas', 'Una corona'], correcta: 0 },
+        { pregunta: '¿Qué contemplan los caminantes al llegar a lo alto?', opciones: ['El amanecer sobre el valle', 'El fondo del océano', 'Una tormenta'], correcta: 0 },
+        { pregunta: '¿Quiénes cuentan esta tradición sobre las cuevas ocultas?', opciones: ['Los abuelos', 'Los marineros', 'Los astrónomos'], correcta: 0 }
       ]
     }
   ];
 
   ngOnInit(): void {
+    this.subs.push(
+      this.firebaseService.puntos$.subscribe((pts) => {
+        const estabaBloqueado = !this.leyendasDesbloqueadas;
+        this.puntos = pts;
+        if (estabaBloqueado && this.leyendasDesbloqueadas) {
+          this.notificarDesbloqueoLeyendas();
+        }
+        this.cdr.detectChanges();
+      }),
+      this.firebaseService.racha$.subscribe((racha) => {
+        const estabaBloqueado = !this.leyendasDesbloqueadas;
+        this.diasRacha = racha;
+        if (estabaBloqueado && this.leyendasDesbloqueadas) {
+          this.notificarDesbloqueoLeyendas();
+        }
+        this.cdr.detectChanges();
+      })
+    );
     this.cargarDatosUsuario();
   }
 
   ngOnDestroy(): void {
+    this.subs.forEach((s) => s.unsubscribe());
     this.detenerLecturaVoz();
   }
 
+  private notificarDesbloqueoLeyendas(): void {
+    const yaNotificado = localStorage.getItem('apilando_leyendas_desbloqueadas_notificado');
+    if (yaNotificado === '1') return;
+    localStorage.setItem('apilando_leyendas_desbloqueadas_notificado', '1');
+    this.lanzarConfeti();
+    this.mensajeBloqueoLeyendas = '🎉 ¡Felicidades! Has desbloqueado las 10 Leyendas Tradicionales.';
+    setTimeout(() => {
+      if (this.mensajeBloqueoLeyendas.startsWith('🎉')) {
+        this.mensajeBloqueoLeyendas = '';
+      }
+    }, 5500);
+  }
+
   private async cargarDatosUsuario(): Promise<void> {
+    const estabaBloqueado = !this.leyendasDesbloqueadas;
     const nube = await this.firebaseService.obtenerDatosUsuario();
     if (nube) {
       this.puntos = Number(nube.puntos ?? 0);
-      this.diasRacha = Number(nube.rachaDias ?? 0);
+      this.diasRacha = Number(nube.racha ?? nube.rachaDias ?? 0);
       this.edadNino = Number(nube.edad ?? 7);
       this.ajustarNivelPorEdad(this.edadNino);
       if (Array.isArray(nube.lecturasCompletadas)) {
         this.lecturasCompletadasIds = nube.lecturasCompletadas;
       }
+      if (estabaBloqueado && this.leyendasDesbloqueadas) {
+        this.notificarDesbloqueoLeyendas();
+      }
+      this.cdr.detectChanges();
       return;
     }
 
@@ -871,20 +990,20 @@ export class Cuentos implements OnInit, OnDestroy {
     if (uRaw) {
       const u = JSON.parse(uRaw);
       this.puntos = Number(u.puntos ?? 0);
-      this.diasRacha = Number(u.rachaDias ?? 0);
+      this.diasRacha = Number(u.racha ?? u.rachaDias ?? 0);
       this.edadNino = Number(u.edad ?? 7);
     } else {
       const pts = localStorage.getItem('apilando_puntos');
       if (pts !== null) this.puntos = Number(pts);
-
       const racha = localStorage.getItem('apilando_racha');
       if (racha !== null) this.diasRacha = Number(racha);
-
       const edad = localStorage.getItem('apilando_edad');
       if (edad) this.edadNino = Number(edad);
     }
-
     this.ajustarNivelPorEdad(this.edadNino);
+    if (estabaBloqueado && this.leyendasDesbloqueadas) {
+      this.notificarDesbloqueoLeyendas();
+    }
   }
 
   private ajustarNivelPorEdad(edad: number): void {
@@ -904,7 +1023,6 @@ export class Cuentos implements OnInit, OnDestroy {
 
     localStorage.setItem('apilando_edad', String(this.edadNino));
     this.firebaseService.actualizarDatosUsuario({ edad: this.edadNino });
-
     if (this.lecturaActiva) {
       this.parrafosActivos = this.generarContenidoSegunEdad(this.lecturaActiva);
     }
@@ -931,19 +1049,18 @@ export class Cuentos implements OnInit, OnDestroy {
   }
 
   contarPorCategoria(cat: CategoriaLectura): number {
-    return this.catalogoLecturas.filter(l => l.categoria === cat).length;
+    return this.catalogoLecturas.filter((l) => l.categoria === cat).length;
   }
 
   get lecturasFiltradas(): LecturaItem[] {
     if (this.categoriaActiva === 'Todas') return this.catalogoLecturas;
-    return this.catalogoLecturas.filter(l => l.categoria === this.categoriaActiva);
+    return this.catalogoLecturas.filter((l) => l.categoria === this.categoriaActiva);
   }
 
   seleccionarCategoria(cat: 'Todas' | CategoriaLectura): void {
     this.mensajeBloqueoLeyendas = '';
     if (cat === 'Leyendas' && !this.leyendasDesbloqueadas) {
-      this.mensajeBloqueoLeyendas =
-        'Las Leyendas se desbloquean al alcanzar 3 días de racha o 1,000 puntos.';
+      this.mensajeBloqueoLeyendas = `🔒 Las Leyendas se desbloquean al alcanzar 3 días de racha (llevas ${this.diasRacha}) o 1,000 puntos (llevas ${this.puntos}).`;
       return;
     }
     this.categoriaActiva = cat;
@@ -951,11 +1068,9 @@ export class Cuentos implements OnInit, OnDestroy {
 
   abrirLectura(item: LecturaItem): void {
     if (item.categoria === 'Leyendas' && !this.leyendasDesbloqueadas) {
-      this.mensajeBloqueoLeyendas =
-        'Las Leyendas se desbloquean al alcanzar 3 días de racha o 1,000 puntos.';
+      this.mensajeBloqueoLeyendas = `🔒 Las Leyendas se desbloquean al alcanzar 3 días de racha (llevas ${this.diasRacha}) o 1,000 puntos (llevas ${this.puntos}).`;
       return;
     }
-
     this.lecturaActiva = item;
     this.parrafosActivos = this.generarContenidoSegunEdad(item);
     this.respuestasUsuario = {};
@@ -974,23 +1089,22 @@ export class Cuentos implements OnInit, OnDestroy {
     if (item.categoria === 'Poemas' && item.versosPoema) {
       return item.versosPoema;
     }
-
     const objetivoPalabras = this.obtenerCantidadPalabras(item);
     const baseNarrativa: string[] = [
       item.introduccion,
       `Desde el primer momento, los protagonistas de "${item.titulo}" observaron con atención cada detalle de su entorno, sabiendo que cada decisión que tomaran marcaría el rumbo de su jornada y les dejaría un aprendizaje valioso para compartir con toda su comunidad.`,
       item.nudo,
-      `A medida que avanzaba la historia, surgieron momentos de reflexión en los que fue necesario pensar con serenidad, escuchar los consejos sabios de quienes tenían más experiencia y recordar que la paciencia y el respeto siempre abren caminos seguros.`,
-      `Los paisajes descritos en este relato muestran la riqueza de la naturaleza, el sonido del viento entre los árboles, la claridad de los arroyos y la importancia de colaborar unos con otros cuando aparece un obstáculo inesperado.`,
+      'A medida que avanzaba la historia, surgieron momentos de reflexión en los que fue necesario pensar con serenidad, escuchar los consejos sabios de quienes tenían más experiencia y recordar que la paciencia y el respeto siempre abren caminos seguros.',
+      'Los paisajes descritos en este relato muestran la riqueza de la naturaleza, el sonido del viento entre los árboles, la claridad de los arroyos y la importancia de colaborar unos con otros cuando aparece un obstáculo inesperado.',
       item.desenlace,
       `Finalmente, todos los habitantes del lugar celebraron el desenlace recordando esta enseñanza fundamental: ${item.moraleja}`
     ];
 
     const bloquesAmpliacion: string[] = [
-      `Durante el recorrido por los senderos del relato, cada personaje descubrió nuevas habilidades que antes no sabía que poseía, comprendiendo que practicar todos los días con entusiasmo permite superar cualquier temor inicial.`,
-      `El diálogo amable entre los protagonistas demostró que escuchar con respeto las ideas de los demás enriquece la convivencia y evita malentendidos innecesarios en los momentos más importantes de la aventura.`,
-      `Cuando el sol comenzaba a iluminar los valles y las montañas cercanas, la tranquilidad regresó al lugar, confirmando que las acciones realizadas con honestidad, esfuerzo y buen corazón siempre producen frutos duraderos.`,
-      `Quienes escucharon esta historia de generación en generación la conservaron como una guía práctica para la vida diaria, recordando que cada pequeño acto de bondad transforma positivamente nuestro hogar y nuestra escuela.`
+      'Durante el recorrido por los senderos del relato, cada personaje descubrió nuevas habilidades que antes no sabía que poseía, comprendiendo que practicar todos los días con entusiasmo permite superar cualquier temor inicial.',
+      'El diálogo amable entre los protagonistas demostró que escuchar con respeto las ideas de los demás enriquece la convivencia y evita malentendidos innecesarios en los momentos más importantes de la aventura.',
+      'Cuando el sol comenzaba a iluminar los valles y las montañas cercanas, la tranquilidad regresó al lugar, confirmando que las acciones realizadas con honestidad, esfuerzo y buen corazón siempre producen frutos duraderos.',
+      'Quienes escucharon esta historia de generación en generación la conservaron como una guía práctica para la vida diaria, recordando que cada pequeño acto de bondad transforma positivamente nuestro hogar y nuestra escuela.'
     ];
 
     const resultado: string[] = [...baseNarrativa];
@@ -1001,7 +1115,6 @@ export class Cuentos implements OnInit, OnDestroy {
       const bloque = bloquesAmpliacion[idx % bloquesAmpliacion.length];
       const faltantes = objetivoPalabras - palabrasActuales;
       const palabrasBloque = bloque.split(/\s+/);
-
       if (faltantes >= palabrasBloque.length) {
         resultado.splice(resultado.length - 1, 0, bloque);
         palabrasActuales += palabrasBloque.length;
@@ -1012,7 +1125,6 @@ export class Cuentos implements OnInit, OnDestroy {
       }
       idx++;
     }
-
     return resultado;
   }
 
@@ -1025,17 +1137,14 @@ export class Cuentos implements OnInit, OnDestroy {
       this.detenerLecturaVoz();
       return;
     }
-
     if (!this.lecturaActiva || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-
     const texto = `${this.lecturaActiva.titulo}. ${this.parrafosActivos.join(' ')}`;
     const utterance = new SpeechSynthesisUtterance(texto);
     utterance.lang = 'es-MX';
     utterance.rate = 0.95;
     utterance.onend = () => (this.leyendoEnVozAlta = false);
     utterance.onerror = () => (this.leyendoEnVozAlta = false);
-
     this.leyendoEnVozAlta = true;
     window.speechSynthesis.speak(utterance);
   }
@@ -1058,6 +1167,7 @@ export class Cuentos implements OnInit, OnDestroy {
 
   async calificarQuiz(): Promise<void> {
     if (!this.lecturaActiva || this.quizEnviado) return;
+    const leyendasEstabanBloqueadas = !this.leyendasDesbloqueadas;
 
     let aciertos = 0;
     this.lecturaActiva.quiz.forEach((q, idx) => {
@@ -1067,10 +1177,9 @@ export class Cuentos implements OnInit, OnDestroy {
     this.aciertosQuiz = aciertos;
     this.quizEnviado = true;
 
-    if (aciertos > 0) {
-      const ganancia = aciertos * 10;
-      this.puntos += ganancia;
-      localStorage.setItem('apilando_puntos', String(this.puntos));
+    const ganancia = aciertos * 10;
+    if (ganancia > 0) {
+      this.puntos = await this.firebaseService.sumarPuntos(ganancia);
       this.lanzarConfeti();
     }
 
@@ -1078,35 +1187,64 @@ export class Cuentos implements OnInit, OnDestroy {
       this.lecturasCompletadasIds.push(this.lecturaActiva.id);
     }
 
-    localStorage.setItem('apilando_progreso_lectura', String(this.lecturasCompletadasIds.length));
+    const pctLectura = Math.min(
+      100,
+      Math.round((this.lecturasCompletadasIds.length / this.catalogoLecturas.length) * 100)
+    );
+    localStorage.setItem('apilando_progreso_lectura', String(pctLectura));
 
-    await this.firebaseService.registrarActividadCompletada(0, {
-      puntos: this.puntos,
-      lecturasCompletadas: this.lecturasCompletadasIds
-    });
+    const datosActuales: any = await this.firebaseService.obtenerDatosUsuario();
+    const progresoPadresPrevio = datosActuales?.progresoPadres || {};
+    const porModuloPrevio = progresoPadresPrevio.porModulo || {};
+    const progresoPadresActualizado = {
+      ...progresoPadresPrevio,
+      actualizadoEl: new Date().toISOString(),
+      porModulo: {
+        ...porModuloPrevio,
+        lectura: {
+          ...(porModuloPrevio.lectura || {}),
+          nombre: 'Comprensión Lectora',
+          testsCompletados: this.lecturasCompletadasIds.length,
+          totalTests: this.catalogoLecturas.length,
+          porcentaje: pctLectura
+        }
+      }
+    };
+    localStorage.setItem('apilando_progreso_padres', JSON.stringify(progresoPadresActualizado));
 
-    const actualizado = await this.firebaseService.obtenerDatosUsuario();
-    if (actualizado?.rachaDias !== undefined) {
-      this.diasRacha = Number(actualizado.rachaDias);
+    const actualizado = await this.firebaseService.registrarActividadCompletada(
+      0,
+      {
+        puntos: this.puntos,
+        lecturasCompletadas: this.lecturasCompletadasIds,
+        progresoPadres: progresoPadresActualizado
+      },
+      'Lectura'
+    );
+
+    if (actualizado) {
+      this.diasRacha = Number(actualizado.racha ?? actualizado.rachaDias ?? this.diasRacha);
     }
+
+    if (leyendasEstabanBloqueadas && this.leyendasDesbloqueadas) {
+      this.notificarDesbloqueoLeyendas();
+    }
+    this.cdr.detectChanges();
   }
 
   manejarErrorImagen(event: Event): void {
     const img = event.target as HTMLImageElement;
     const paso = img.dataset['intento'] || '0';
-
     if (paso === '0' && img.src.endsWith('.png')) {
       img.dataset['intento'] = '1';
       img.src = img.src.replace(/\.png$/, '.jpg');
       return;
     }
-
     if (paso === '1' && img.src.endsWith('.jpg')) {
       img.dataset['intento'] = '2';
       img.src = img.src.replace(/\.jpg$/, '.jpeg');
       return;
     }
-
     if (paso !== '3') {
       img.dataset['intento'] = '3';
       img.src = 'logo.png';
@@ -1116,7 +1254,30 @@ export class Cuentos implements OnInit, OnDestroy {
   lanzarConfeti(): void {
     const confettiFn = (window as any).confetti;
     if (typeof confettiFn === 'function') {
-      confettiFn({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      confettiFn({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      return;
+    }
+    const colores = ['#f9a8d4', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'];
+    for (let i = 0; i < 40; i++) {
+      const pieza = document.createElement('div');
+      pieza.style.position = 'fixed';
+      pieza.style.left = `${Math.random() * 100}vw`;
+      pieza.style.top = '-12px';
+      pieza.style.width = '10px';
+      pieza.style.height = '10px';
+      pieza.style.borderRadius = i % 2 === 0 ? '50%' : '2px';
+      pieza.style.backgroundColor = colores[i % colores.length];
+      pieza.style.zIndex = '99999';
+      pieza.style.pointerEvents = 'none';
+      pieza.style.transition = 'transform 1.6s ease-out, opacity 1.6s ease-out';
+      document.body.appendChild(pieza);
+
+      requestAnimationFrame(() => {
+        const xDesvio = (Math.random() - 0.5) * 200;
+        pieza.style.transform = `translate(${xDesvio}px, 100vh) rotate(${Math.random() * 720}deg)`;
+        pieza.style.opacity = '0';
+      });
+      setTimeout(() => pieza.remove(), 1700);
     }
   }
 
