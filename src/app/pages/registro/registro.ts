@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,12 +24,14 @@ export class Registro {
   private router = inject(Router);
   private firebaseService = inject(FirebaseService);
   private authService = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
 
   nombre = '';
   edad: number | null = 7;
   correo = '';
   contrasena = '';
   errorMensaje = '';
+  exitoMensaje = '';
   cargando = false;
   mostrarAvisoPrivacidad = false;
   aceptaPrivacidad = false;
@@ -40,12 +42,12 @@ export class Registro {
     { id: 3, nombre: 'Rosita', url: 'avatar 3.png' },
     { id: 4, nombre: 'Amarillito', url: 'avatar 4.png' },
     { id: 5, nombre: 'Moradito', url: 'avatar 5.png' },
-    { id: 6, nombre: 'Verdecito', url: 'avatar 6.png' },
-    { id: 7, nombre: 'Naranjita', url: 'avatar 7.png' },
-    { id: 8, nombre: 'Rosita', url: 'avatar 8.png' },
-    { id: 9, nombre: 'Amarillito', url: 'avatar 9.png' },
-    { id: 10, nombre: 'Moradito', url: 'avatar 10.png' },
-    { id: 11, nombre: 'Moradito', url: 'avatar 11.png' }
+    { id: 6, nombre: 'Verdecito 2', url: 'avatar 6.png' },
+    { id: 7, nombre: 'Naranjita 2', url: 'avatar 7.png' },
+    { id: 8, nombre: 'Rosita 2', url: 'avatar 8.png' },
+    { id: 9, nombre: 'Amarillito 2', url: 'avatar 9.png' },
+    { id: 10, nombre: 'Moradito 2', url: 'avatar 10.png' },
+    { id: 11, nombre: 'Especial', url: 'avatar 11.png' }
   ];
 
   avatarSeleccionado: Avatar = this.avatares[0];
@@ -59,8 +61,6 @@ export class Registro {
   }
 
   async registrarUsuario(): Promise<void> {
-    if (this.cargando) return;
-
     const nombreFinal = this.nombre.trim();
     const correoLimpio = this.correo.trim().toLowerCase();
     const edadFinal = Math.min(12, Math.max(6, Number(this.edad) || 7));
@@ -88,44 +88,59 @@ export class Registro {
 
     this.cargando = true;
     this.errorMensaje = '';
+    this.exitoMensaje = '';
 
     try {
       await setPersistence(auth, browserLocalPersistence);
       const cred = await createUserWithEmailAndPassword(auth, correoLimpio, this.contrasena);
-      const rutaAvatar = this.avatarSeleccionado.url;
 
-      await this.firebaseService.inicializarUsuarioNuevo(
+      const perfilCompleto = await this.firebaseService.inicializarUsuarioNuevo(
         cred.user.uid,
         nombreFinal,
         edadFinal,
         correoLimpio,
-        this.aceptaPrivacidad,
-        rutaAvatar
+        true,
+        this.avatarSeleccionado.url
       );
 
       this.authService.setCachePerfil({
+        uid: cred.user.uid,
         nombre: nombreFinal,
         edad: edadFinal,
         email: correoLimpio,
         correo: correoLimpio,
-        avatar: rutaAvatar,
+        avatar: this.avatarSeleccionado.url,
+        avatarSeleccionado: this.avatarSeleccionado.url,
+        racha: 1,
         rachaDias: 1,
-        ultimoAcceso: new Date().toISOString().split('T')[0],
-        puntos: 50,
-        comprasIds: [rutaAvatar],
+        ultimoAcceso: perfilCompleto.ultimoAcceso,
+        puntos: 0,
+        comprasIds: [this.avatarSeleccionado.url],
+        desbloqueados: [this.avatarSeleccionado.url],
         articulosColocados: []
       });
 
       localStorage.setItem('avatar_usuario_id', this.avatarSeleccionado.id.toString());
       localStorage.setItem(
         'perfil_usuario',
-        JSON.stringify({ nombre: nombreFinal, edad: edadFinal, correo: correoLimpio })
+        JSON.stringify({
+          uid: cred.user.uid,
+          nombre: nombreFinal,
+          edad: edadFinal,
+          correo: correoLimpio,
+          avatar: this.avatarSeleccionado.url
+        })
       );
 
-      await this.router.navigate(['/panel']);
+      this.exitoMensaje = `🎉 ¡Cuenta creada con éxito! Bienvenido(a), ${nombreFinal}. Entrando a tu panel...`;
+      this.cdr.detectChanges();
+
+      setTimeout(() => {
+        this.router.navigate(['/panel']);
+      }, 1200);
     } catch (error: any) {
       if (error?.code === 'auth/email-already-in-use') {
-        this.errorMensaje = 'Ese correo ya está registrado. Pulsa en "Inicia sesión aquí".';
+        this.errorMensaje = '⚠️ Ese correo ya está registrado. Pulsa en "Inicia sesión aquí".';
       } else if (error?.code === 'auth/weak-password') {
         this.errorMensaje = 'La contraseña es muy débil. Usa al menos 6 caracteres.';
       } else if (error?.code === 'auth/invalid-email') {
@@ -135,6 +150,7 @@ export class Registro {
       }
     } finally {
       this.cargando = false;
+      this.cdr.detectChanges();
     }
   }
-}
+    }
