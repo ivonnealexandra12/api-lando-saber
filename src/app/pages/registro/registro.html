@@ -28,7 +28,7 @@
       <div class="form-group">
         <label for="nombre">Nombre o alias del estudiante</label>
         <div class="input-wrapper">
-          <span class="input-icon"></span>
+          <span class="input-icon">🧒</span>
           <input
             id="nombre"
             type="text"
@@ -43,7 +43,7 @@
       <div class="form-group">
         <label for="edad">Edad (6 a 12 años, para adaptar tus actividades)</label>
         <div class="input-wrapper">
-          <span class="input-icon"></span>
+          <span class="input-icon">🎂</span>
           <input
             id="edad"
             type="number"
@@ -60,7 +60,7 @@
       <div class="form-group">
         <label for="correo">Correo electrónico (supervisado por padre, madre o tutor)</label>
         <div class="input-wrapper">
-          <span class="input-icon"></span>
+          <span class="input-icon">✉️</span>
           <input
             id="correo"
             type="email"
@@ -75,7 +75,7 @@
       <div class="form-group">
         <label for="contrasena">Contraseña</label>
         <div class="input-wrapper">
-          <span class="input-icon"></span>
+          <span class="input-icon">🔒</span>
           <input
             id="contrasena"
             type="password"
@@ -98,22 +98,28 @@
             Soy padre, madre o tutor y autorizo el registro. Entiendo que <strong>Api-Lando Saber</strong> es un entorno educativo seguro para menores (6-12 años), sin publicidad, sin compras con dinero real ni recolección de datos sensibles.
           </span>
         </label>
+
         <button
           type="button"
           (click)="mostrarAvisoPrivacidad = !mostrarAvisoPrivacidad"
           style="margin-top: 6px; background: none; border: none; color: #0284c7; text-decoration: underline; font-weight: 700; cursor: pointer; font-size: 0.82rem; padding: 0;">
           {{ mostrarAvisoPrivacidad ? 'Ocultar detalles de privacidad ▲' : 'Ver Aviso de Privacidad Infantil ▼' }}
         </button>
+
         <div *ngIf="mostrarAvisoPrivacidad" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #86efac; font-size: 0.8rem; color: #334155; line-height: 1.4;">
-          • <strong>Datos mínimos:</strong> Solo se guarda nombre/alias, edad y avance escolar en Cloud Firestore.<br />
-          • <strong>Cero rastreo comercial:</strong> No compartimos información con terceros ni mostramos anuncios.<br />
-          • <strong>Control parental:</strong> Los adultos pueden limitar el tiempo diario y cerrar sesión desde la Zona de Padres.
+          <strong>Datos mínimos:</strong> Solo se guarda nombre/alias, edad y avance escolar en Cloud Firestore.<br />
+          <strong>Cero rastreo comercial:</strong> No compartimos información con terceros ni mostramos anuncios.<br />
+          <strong>Control parental:</strong> Los adultos pueden limitar el tiempo diario y cerrar sesión desde la Zona de Padres.
         </div>
       </div>
 
       <p *ngIf="errorMensaje" style="color: #dc2626; font-weight: 700; margin-bottom: 10px; text-align: center;">
         {{ errorMensaje }}
       </p>
+
+      <div *ngIf="exitoMensaje" style="background: #dcfce7; border: 2px solid #22c55e; color: #15803d; font-weight: 800; padding: 12px; border-radius: 14px; margin-bottom: 12px; text-align: center;">
+        {{ exitoMensaje }}
+      </div>
 
       <button type="submit" class="btn-submit" [disabled]="cargando">
         {{ cargando ? 'Creando cuenta...' : 'Crear Cuenta' }}
