@@ -34,15 +34,17 @@ jobs:
         run: npm ci
 
       - name: Compilar Angular para GitHub Pages
-        run: npx ng build --base-href=/api-lando-saber/
+        run: npx ng build --configuration production --base-href=/api-lando-saber/
 
       - name: Copiar index.html a 404.html (para rutas de Angular)
-        run: cp dist/api-lando-saber/browser/index.html dist/api-lando-saber/browser/404.html
+        run: |
+          cp dist/api-lando-saber/browser/index.html dist/api-lando-saber/browser/404.html
+          ls -la dist/api-lando-saber/browser
 
       - name: Subir artefacto de Pages
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: ./dist/api-lando-saber/browser
+          path: dist/api-lando-saber/browser
 
       - name: Desplegar en GitHub Pages
         id: deployment
