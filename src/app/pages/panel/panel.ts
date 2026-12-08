@@ -131,7 +131,7 @@ export class Panel implements OnInit, OnDestroy {
   );
   avatarSeleccionado: string = 'avatar 1.png';
 
-  // Catálogo Tiendita: 20 Accesorios (1.png..20.png) + 30 Mascotas + 16 Accesorios Premium
+  // Catálogo Tiendita: 20 Accesorios (1.png .. 20.png) + 30 Mascotas + 16 Accesorios Premium
   catalogoTienda: ArticuloTienda[] = [
     ...Array.from({ length: 20 }, (_, i) => ({
       id: `acc_${i + 1}`,
@@ -186,11 +186,11 @@ export class Panel implements OnInit, OnDestroy {
 
   insigniasRacha: InsigniaRacha[] = [
     { id: 'r1', icono: '✨', nombre: 'Chispa Inicial', diasRequeridos: 1, descripcion: '¡Comenzaste tu aventura con 1 día de racha!' },
-    { id: 'r2', icono: '⭐', nombre: 'Doble Estrella', diasRequeridos: 2, descripcion: 'Mantén tu estudio activo 2 días seguidos.' },
+    { id: 'r2', icono: '🌟', nombre: 'Doble Estrella', diasRequeridos: 2, descripcion: 'Mantén tu estudio activo 2 días seguidos.' },
     { id: 'r3', icono: '🔥', nombre: 'Llama Constante', diasRequeridos: 3, descripcion: '3 días seguidos practicando y desbloquea Retos Premium.' },
-    { id: 'r4', icono: '🧭', nombre: 'Explorador Imparable', diasRequeridos: 5, descripcion: '5 días consecutivos completando retos.' },
+    { id: 'r4', icono: '🚀', nombre: 'Explorador Imparable', diasRequeridos: 5, descripcion: '5 días consecutivos completando retos.' },
     { id: 'r5', icono: '👑', nombre: 'Corona Semanal', diasRequeridos: 7, descripcion: '¡Una semana entera de 7 días sin fallar!' },
-    { id: 'r6', icono: '💡', nombre: 'Mente Brillante', diasRequeridos: 10, descripcion: '10 días seguidos aprendiendo cada día.' },
+    { id: 'r6', icono: '🧠', nombre: 'Mente Brillante', diasRequeridos: 10, descripcion: '10 días seguidos aprendiendo cada día.' },
     { id: 'r7', icono: '🛡️', nombre: 'Guardián Legendario', diasRequeridos: 14, descripcion: '2 semanas completas de disciplina y juego.' },
     { id: 'r8', icono: '🏆', nombre: 'Campeón Supremo', diasRequeridos: 30, descripcion: '¡30 días de racha extraordinaria!' }
   ];
@@ -250,24 +250,24 @@ export class Panel implements OnInit, OnDestroy {
 
   private bancoMisionesRotativas = [
     [
-      { id: 't1', titulo: 'Leer una historia y responder su quiz', materia: 'Lectura', icono: '📖', importancia: 'Alta' as const, horaProgramada: '15:00' },
+      { id: 't1', titulo: 'Leer una historia y responder su quiz', materia: 'Lectura', icono: '📚', importancia: 'Alta' as const, horaProgramada: '15:00' },
       { id: 't2', titulo: 'Practicar una tabla de multiplicar en Matemáticas', materia: 'Matemáticas', icono: '🔢', importancia: 'Alta' as const, horaProgramada: '16:30' },
       { id: 't3', titulo: 'Completar un reto de Medio Ambiente', materia: 'Medio Ambiente', icono: '🌍', importancia: 'Media' as const, horaProgramada: '11:00' },
       { id: 't4', titulo: 'Resolver un juego de Ortografía y Escritura', materia: 'Ortografía y Escritura', icono: '✍️', importancia: 'Media' as const, horaProgramada: '17:00' },
-      { id: 't5', titulo: 'Realizar una evaluación diagnóstica', materia: 'Evaluaciones', icono: '📝', importancia: 'Baja' as const, horaProgramada: '10:00' }
+      { id: 't5', titulo: 'Realizar una evaluación diagnóstica', materia: 'Evaluaciones', icono: '🏅', importancia: 'Baja' as const, horaProgramada: '10:00' }
     ],
     [
       { id: 't6', titulo: 'Dominar la Tabla del 3 o del 4 en Matemáticas', materia: 'Matemáticas', icono: '✖️', importancia: 'Alta' as const, horaProgramada: '15:30' },
-      { id: 't7', titulo: 'Descubrir una fábula o leyenda nueva en Lectura', materia: 'Lectura', icono: '🦊', importancia: 'Alta' as const, horaProgramada: '16:00' },
-      { id: 't8', titulo: 'Practicar acentos y palabras con B/V', materia: 'Ortografía y Escritura', icono: '🔤', importancia: 'Media' as const, horaProgramada: '17:30' },
+      { id: 't7', titulo: 'Descubrir una fábula o leyenda nueva en Lectura', materia: 'Lectura', icono: '📖', importancia: 'Alta' as const, horaProgramada: '16:00' },
+      { id: 't8', titulo: 'Practicar acentos y palabras con B/V', materia: 'Ortografía y Escritura', icono: '📝', importancia: 'Media' as const, horaProgramada: '17:30' },
       { id: 't9', titulo: 'Explorar una manualidad ecológica en Ambiente', materia: 'Medio Ambiente', icono: '♻️', importancia: 'Media' as const, horaProgramada: '12:00' },
       { id: 't10', titulo: 'Superar un nuevo examen en Evaluaciones', materia: 'Evaluaciones', icono: '🎯', importancia: 'Baja' as const, horaProgramada: '18:00' }
     ],
     [
       { id: 't11', titulo: 'Aceptar el Reto Supremo de Tablas (2 al 10)', materia: 'Matemáticas', icono: '🚀', importancia: 'Alta' as const, horaProgramada: '15:00' },
       { id: 't12', titulo: 'Completar 15 ejercicios de un tema de Matemáticas', materia: 'Matemáticas', icono: '🧮', importancia: 'Alta' as const, horaProgramada: '16:15' },
-      { id: 't13', titulo: 'Leer un poema y completar su actividad', materia: 'Lectura', icono: '📜', importancia: 'Media' as const, horaProgramada: '17:00' },
-      { id: 't14', titulo: 'Completar 2 juegos seguidos de Ortografía', materia: 'Ortografía y Escritura', icono: '🖊️', importancia: 'Media' as const, horaProgramada: '18:00' },
+      { id: 't13', titulo: 'Leer un poema y completar su actividad', materia: 'Lectura', icono: '🪶', importancia: 'Media' as const, horaProgramada: '17:00' },
+      { id: 't14', titulo: 'Completar 2 juegos seguidos de Ortografía', materia: 'Ortografía y Escritura', icono: '🔤', importancia: 'Media' as const, horaProgramada: '18:00' },
       { id: 't15', titulo: 'Cuidar el planeta en Medio Ambiente', materia: 'Medio Ambiente', icono: '🌱', importancia: 'Baja' as const, horaProgramada: '11:30' }
     ]
   ];
@@ -278,7 +278,6 @@ export class Panel implements OnInit, OnDestroy {
     const hoy = this.firebaseService.obtenerFechaHoyISO();
     const grupo = this.bancoMisionesRotativas[indiceRonda % this.bancoMisionesRotativas.length];
     const sufijoRonda = indiceRonda > 0 ? `_r${indiceRonda}` : '';
-
     return grupo.map((m) => ({
       ...m,
       id: `${m.id}${sufijoRonda}`,
@@ -341,7 +340,6 @@ export class Panel implements OnInit, OnDestroy {
 
   private aplicarDatosDesdeFirebase(datosFb: any): void {
     if (!datosFb) return;
-
     this.nombreUsuario = datosFb.nombre || 'Estudiante';
     this.edadNino = Number(datosFb.edad ?? 7);
     this.puntos = Number(datosFb.puntos ?? 0);
@@ -354,13 +352,11 @@ export class Panel implements OnInit, OnDestroy {
     }
 
     if (datosFb.avatarSeleccionado) {
-      this.avatarSeleccionado = datosFb.avatarSeleccionado.replace(/^\//, '');
+      this.avatarSeleccionado = String(datosFb.avatarSeleccionado).replace(/^\/+/, '');
     }
-
     if (datosFb.temaPastel) {
       this.temaPastel = datosFb.temaPastel;
     }
-
     if (datosFb.metaFamiliarSemana) {
       this.metaFamiliarSemana = datosFb.metaFamiliarSemana;
     }
@@ -379,13 +375,14 @@ export class Panel implements OnInit, OnDestroy {
     if (Array.isArray(datosFb.articulosColocados)) {
       this.articulosColocados = datosFb.articulosColocados.map((c: any) => ({
         ...c,
-        imagenUrl: String(c.imagenUrl || '').replace(/^\//, '')
+        imagenUrl: String(c.imagenUrl || '').replace(/^\/+/, '')
       }));
     }
 
     if (Array.isArray(datosFb.tareasDiaLista) && datosFb.tareasDiaLista.length > 0) {
       this.tareas = datosFb.tareasDiaLista.map((t: any) => ({
         ...t,
+        icono: t.icono || '⭐',
         puntos: 10,
         completada: Boolean(t.completada)
       }));
@@ -410,13 +407,13 @@ export class Panel implements OnInit, OnDestroy {
         const custom = Array.isArray(datosFb.tareasPersonalizadas)
           ? datosFb.tareasPersonalizadas.map((t: any) => ({
               ...t,
+              icono: t.icono || '⭐',
               puntos: 10,
               completada: false,
               fechaProgramada: hoy
             }))
           : [];
         this.tareas = [...custom, ...this.generarListaTareasDia(0)];
-
         await this.firebaseService.actualizarDatosUsuario({
           tareasDiaFecha: hoy,
           tareasDiaLista: this.tareas,
@@ -506,8 +503,8 @@ export class Panel implements OnInit, OnDestroy {
     if (this.puntos < costo) {
       const faltan = costo - this.puntos;
       this.tipoMensajeTienda = 'error';
-      this.mensajeTienda = `⚠️ No tienes puntos suficientes. Te faltan ${faltan} Pts para el Protector de Racha (cuesta ${costo} Pts). ¡Necesitas practicar más en las materias!`;
-      this.mensajeRacha = `⚠️ Te faltan ${faltan} Pts para comprar el Protector de Racha. ¡Practica más para ganar puntos!`;
+      this.mensajeTienda = `No tienes puntos suficientes. Te faltan ${faltan} Pts para el Protector de Racha (cuesta ${costo} Pts).`;
+      this.mensajeRacha = `Te faltan ${faltan} Pts para comprar el Protector de Racha. ¡Practica más para ganar puntos!`;
       setTimeout(() => {
         this.mensajeTienda = '';
         this.mensajeRacha = '';
@@ -541,41 +538,21 @@ export class Panel implements OnInit, OnDestroy {
     await this.guardarTodoEnFirebase();
   }
 
-  // ==================== IMÁGENES DESDE /public ====================
+  // ==================== IMÁGENES RÁPIDAS DESDE /public ====================
   obtenerUrlPublic(ruta: string): string {
-    const limpia = String(ruta || '').replace(/^\/+/, '');
+    const limpia = String(ruta || '').replace(/^\/+/, '').trim();
     return encodeURI(limpia);
   }
 
   manejarErrorImagen(event: Event, rutaOriginal: string): void {
     const img = event.target as HTMLImageElement;
-    const intento = Number(img.dataset['intento'] || '0');
-    const limpia = String(rutaOriginal || '').replace(/^\/+/, '');
-    const baseSinExt = limpia.replace(/\.(png|jpg|jpeg|webp)$/i, '');
+    if (img.dataset['fallbackAplicado']) return;
+    img.dataset['fallbackAplicado'] = 'true';
 
-    if (intento === 0) {
-      img.dataset['intento'] = '1';
-      if (/^\d+$/.test(baseSinExt)) {
-        img.src = encodeURI(`accesorio ${baseSinExt}.png`);
-      } else if (/^accesorio\s+\d+$/i.test(baseSinExt)) {
-        const num = baseSinExt.replace(/\D+/g, '');
-        img.src = encodeURI(`${num}.png`);
-      } else if (/^avatar\s*/i.test(baseSinExt)) {
-        img.src = encodeURI(limpia.replace(/^avatar\s*/i, 'avar '));
-      } else {
-        img.src = encodeURI(`${baseSinExt}.jpg`);
-      }
-    } else if (intento === 1) {
-      img.dataset['intento'] = '2';
-      img.src = encodeURI(`${baseSinExt}.jpg`);
-    } else if (intento === 2) {
-      img.dataset['intento'] = '3';
-      img.src = encodeURI(`${baseSinExt}.webp`);
-    } else if (intento === 3) {
-      img.dataset['intento'] = '4';
-      img.src = encodeURI(limpia.replace(/\s+/g, ''));
-    } else if (intento === 4) {
-      img.dataset['intento'] = '5';
+    const limpia = String(rutaOriginal || '').replace(/^\/+/, '').trim();
+    if (limpia.endsWith('.png')) {
+      img.src = encodeURI(limpia.replace(/\.png$/, '.PNG'));
+    } else {
       img.src = 'logo.png';
     }
   }
@@ -585,7 +562,7 @@ export class Panel implements OnInit, OnDestroy {
     if (this.audioMusicaFondo) return;
     const audio = new Audio('musica.mp3');
     audio.loop = true;
-    audio.preload = 'auto';
+    audio.preload = 'metadata';
     audio.volume = 0.45;
     this.audioMusicaFondo = audio;
   }
@@ -749,7 +726,7 @@ export class Panel implements OnInit, OnDestroy {
     this.lanzarConfeti();
   }
 
-  // ==================== TIENDITA VIRTUAL, PROBADOR Y CLOSET ====================
+  // ==================== TIENDITA VIRTUAL, PROBADOR Y CLÓSET ====================
   abrirTiendita(): void {
     this.mensajeTienda = '';
     this.modalTienditaAbierto = true;
@@ -827,7 +804,7 @@ export class Panel implements OnInit, OnDestroy {
     } else {
       const faltan = precio - this.puntos;
       this.tipoMensajeTienda = 'error';
-      this.mensajeTienda = `⚠️ ¡No tienes dinero suficiente! Te faltan ${faltan} Pts para comprar "${art.nombre}". Necesitas practicar más en las materias o completar tareas para ganar puntos.`;
+      this.mensajeTienda = `⚠️ ¡No tienes puntos suficientes! Te faltan ${faltan} Pts para comprar "${art.nombre}".`;
       this.cdr.detectChanges();
       setTimeout(() => (this.mensajeTienda = ''), 5000);
     }
@@ -993,6 +970,7 @@ export class Panel implements OnInit, OnDestroy {
   }
 
   async alternarTarea(tarea: TareaPanel): Promise<void> {
+    if (this.guardandoEstado) return;
     const nuevoEstado = !tarea.completada;
     this.tareas = this.tareas.map((t) =>
       t.id === tarea.id ? { ...t, completada: nuevoEstado } : t
@@ -1004,7 +982,6 @@ export class Panel implements OnInit, OnDestroy {
     if (nuevoEstado) {
       this.lanzarConfeti();
       this.reproducirSonido();
-
       const actualizado = await this.firebaseService.registrarActividadCompletada(valorTarea);
       if (actualizado) {
         this.puntos = Number(actualizado.puntos ?? this.puntos + valorTarea);
@@ -1013,7 +990,6 @@ export class Panel implements OnInit, OnDestroy {
         this.actividadesParaProtector = Number(
           actualizado.actividadesCompletadasCount ?? this.actividadesParaProtector + 1
         );
-
         if (this.protectoresRacha > protectoresAntes) {
           this.mensajeRacha =
             '🛡️ ¡Felicidades! Ganaste +1 Protector de Racha automático por completar 5 actividades.';
@@ -1077,8 +1053,7 @@ export class Panel implements OnInit, OnDestroy {
     this.minutosLimitePantalla = minutos;
     this.segundosRestantes = minutos * 60;
     this.pantallaBloqueadaPorTiempo = false;
-    this.mensajeGuardadoPadres = `Límite actualizado a ${minutos} minutos y guardado en Firebase.`;
-
+    this.mensajeGuardadoPadres = `✅ Límite actualizado a ${minutos} minutos y guardado en Firebase.`;
     await this.usoApp.actualizarLimiteDesdePadres(minutos);
     await this.guardarTodoEnFirebase();
     setTimeout(() => (this.mensajeGuardadoPadres = ''), 2500);
@@ -1167,7 +1142,6 @@ export class Panel implements OnInit, OnDestroy {
         pieza.style.transform = `translate(${xDesvio}px, 100vh) rotate(${Math.random() * 720}deg)`;
         pieza.style.opacity = '0';
       });
-
       setTimeout(() => pieza.remove(), 1700);
     }
   }
